@@ -1,0 +1,391 @@
+// ===== Lógica Principal + Minijuego Dino · Jhoinercraft ===== //
+
+const taskManager = new TaskManager();
+taskManager.load();
+
+// Captura de elementos del DOM
+const formTarea = document.querySelector("#form-tarea");
+const inputTitulo = document.querySelector("#input-titulo");
+const inputDescripcion = document.querySelector("#input-descripcion");
+const inputFecha = document.querySelector("#input-fecha");
+const inputPrioridad = document.querySelector("#input-prioridad");
+const inputEstado = document.querySelector("#input-estado");
+const listaTareas = document.querySelector("#lista-tareas");
+const alertaValidacion = document.querySelector("#alerta-validacion");
+const mensajeValidacion = document.querySelector("#mensaje-validacion");
+const buscador = document.querySelector("#buscador");
+const filtrosContainer = document.querySelector("#filtros-misiones");
+const menuLinks = document.querySelectorAll(".nav-link[data-menu-item]");
+
+let filtroActual = "todas";
+let menuActual = "inicio";
+
+function actualizarVista(filtro, menuItem) {
+    filtroActual = filtro;
+    menuActual = menuItem;
+
+    if (filtrosContainer) {
+        filtrosContainer.querySelectorAll("button[data-filtro]").forEach((boton) => {
+            boton.classList.toggle("active", boton.dataset.filtro === filtro);
+        });
+    }
+
+    menuLinks.forEach((link) => {
+        link.classList.toggle("active", link.dataset.menuItem === menuActual);
+    });
+
+    taskManager.render(filtroActual, buscador ? buscador.value : "");
+}
+
+function mostrarErrorValidacion(texto) {
+    if (!alertaValidacion || !mensajeValidacion) return;
+    mensajeValidacion.textContent = texto;
+    alertaValidacion.classList.remove("d-none");
+}
+
+function ocultarErrorValidacion() {
+    if (!alertaValidacion) return;
+    alertaValidacion.classList.add("d-none");
+}
+
+function validFormFieldInput(data) {
+    if (!data.name || data.name.trim() === "") {
+        return { valido: false, mensaje: "¡Atención aventurero! Escribe el título de la misión." };
+    }
+    if (!data.description || data.description.trim() === "") {
+        return { valido: false, mensaje: "¡Atención aventurero! Agrega una descripción para la misión." };
+    }
+    if (!data.dueDate) {
+        return { valido: false, mensaje: "¡Atención aventurero! Selecciona la fecha de entrega." };
+    }
+    if (!data.status) {
+        return { valido: false, mensaje: "¡Atención aventurero! Selecciona el estado de la misión." };
+    }
+    return { valido: true, mensaje: "" };
+}
+
+function agregarTarea(event) {
+    event.preventDefault();
+
+    const datosFormulario = {
+        name: inputTitulo.value.trim(),
+        description: inputDescripcion.value.trim(),
+        dueDate: inputFecha.value,
+        priority: inputPrioridad.value,
+        status: inputEstado.value
+    };
+
+    const validacion = validFormFieldInput(datosFormulario);
+    if (!validacion.valido) {
+        mostrarErrorValidacion(validacion.mensaje);
+        return;
+    }
+
+    ocultarErrorValidacion();
+
+    taskManager.addTask(
+        datosFormulario.name,
+        datosFormulario.description,
+        datosFormulario.dueDate,
+        datosFormulario.priority,
+        datosFormulario.status
+    );
+
+    taskManager.save();
+    taskManager.render(filtroActual, buscador ? buscador.value : "");
+    formTarea.reset();
+}
+
+if (formTarea) {
+    formTarea.addEventListener("submit", agregarTarea);
+}
+
+if (listaTareas) {
+    listaTareas.addEventListener("click", (event) => {
+        const botonCompletar = event.target.closest(".done-button");
+        const botonEliminar = event.target.closest(".delete-button");
+
+        if (botonCompletar) {
+            const parentTask = botonCompletar.closest("[data-task-id]");
+            if (!parentTask) return;
+
+            const taskId = Number(parentTask.dataset.taskId);
+            taskManager.toggleTaskStatus(taskId);
+            taskManager.save();
+            taskManager.render(filtroActual, buscador ? buscador.value : "");
+            return;
+        }
+
+        if (botonEliminar) {
+            const parentTask = botonEliminar.closest("[data-task-id]");
+            if (!parentTask) return;
+
+            const taskId = Number(parentTask.dataset.taskId);
+            taskManager.deleteTask(taskId);
+            taskManager.save();
+            taskManager.render(filtroActual, buscador ? buscador.value : "");
+        }
+    });
+}
+
+if (filtrosContainer) {
+    filtrosContainer.addEventListener("click", (event) => {
+        const boton = event.target.closest("button[data-filtro]");
+        if (!boton) return;
+
+        const menuPorFiltro = {
+            todas: "misiones",
+            pendientes: "",
+            completadas: "completadas",
+            hoy: "hoy"
+        };
+        actualizarVista(boton.dataset.filtro, menuPorFiltro[boton.dataset.filtro]);
+    });
+}
+
+menuLinks.forEach((link) => {
+    link.addEventListener("click", () => {
+        if (link.dataset.menuItem === "inicio" && buscador) {
+            buscador.value = "";
+        }
+        actualizarVista(link.dataset.filtro, link.dataset.menuItem);
+    });
+});
+
+if (buscador) {
+    buscador.addEventListener("input", () => {
+        taskManager.render(filtroActual, buscador.value);
+    });
+}
+
+// ===== Lógica del Minijuego Dino Runner (Canvas 2D) ===== //
+const canvas = document.querySelector("#dinoCanvas");
+const ctx = canvas ? canvas.getContext("2d") : null;
+const btnPlayDino = document.querySelector("#btn-play-dino");
+const btnReiniciar = document.querySelector("#btn-reiniciar-dino");
+
+const suelo = 205;
+let dino = { x: 75, y: suelo - 50, ancho: 50, alto: 50, vy: 0, saltando: false };
+let cactus = { x: canvas ? canvas.width : 900, y: suelo - 48, ancho: 30, alto: 48 };
+let gravedad = 0.72;
+let velocidadCactus = 7;
+let puntaje = 0;
+let juegoIniciado = false;
+let juegoTerminado = false;
+let animacionId;
+let pasos = 0;
+let tiempoAnterior = 0;
+
+function dibujarEscenarioBase() {
+    if (!canvas || !ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.68)";
+    ctx.fillRect(100, 48, 62, 8);
+    ctx.fillRect(118, 38, 48, 10);
+    ctx.fillRect(610, 72, 72, 8);
+    ctx.fillRect(628, 62, 50, 10);
+
+    ctx.fillStyle = "#b9a969";
+    ctx.fillRect(0, suelo, canvas.width, 4);
+    ctx.fillStyle = "#637d3e";
+    for (let x = -(pasos * velocidadCactus / 3) % 40; x < canvas.width; x += 40) {
+        ctx.fillRect(x, suelo + 7, 22, 5);
+        ctx.fillRect(x + 24, suelo + 17, 12, 4);
+    }
+}
+
+function dibujarDino() {
+    if (!ctx) return;
+    const sprite = [
+        "....#####.",
+        "...######.",
+        "...##..##.",
+        "....#####.",
+        "....#####.",
+        ".########.",
+        "########..",
+        ".#######..",
+        "..##.##...",
+        "..##.##..."
+    ];
+    const pixel = 5;
+
+    ctx.fillStyle = "#65b84c";
+    sprite.forEach((fila, y) => {
+        [...fila].forEach((celda, x) => {
+            if (celda === "#") ctx.fillRect(dino.x + x * pixel, dino.y + y * pixel, pixel, pixel);
+        });
+    });
+    ctx.fillStyle = "#f4f1d0";
+    ctx.fillRect(dino.x + 35, dino.y + 10, 5, 5);
+    ctx.fillStyle = "#172018";
+    ctx.fillRect(dino.x + 38, dino.y + 10, 2, 4);
+    ctx.fillStyle = "#467f38";
+    if (!dino.saltando && Math.floor(pasos / 6) % 2 === 0) {
+        ctx.fillRect(dino.x + 10, dino.y + 45, 10, 5);
+        ctx.fillRect(dino.x + 30, dino.y + 45, 10, 5);
+    } else if (!dino.saltando) {
+        ctx.fillRect(dino.x + 15, dino.y + 45, 5, 5);
+        ctx.fillRect(dino.x + 35, dino.y + 45, 5, 5);
+    }
+}
+
+function dibujarCactus() {
+    if (!ctx) return;
+    ctx.fillStyle = "#4d9b45";
+    ctx.fillRect(cactus.x + 10, cactus.y, 10, cactus.alto);
+    ctx.fillRect(cactus.x, cactus.y + 15, 10, 8);
+    ctx.fillRect(cactus.x, cactus.y + 8, 5, 15);
+    ctx.fillRect(cactus.x + 20, cactus.y + 22, 10, 8);
+    ctx.fillRect(cactus.x + 25, cactus.y + 15, 5, 15);
+    ctx.fillStyle = "#77bd59";
+    ctx.fillRect(cactus.x + 10, cactus.y, 5, 8);
+}
+
+function dibujarPantallaEspera() {
+    if (!canvas || !ctx) return;
+    dibujarEscenarioBase();
+    dibujarDino();
+    dibujarCactus();
+
+    ctx.fillStyle = "rgba(8, 12, 10, 0.45)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffcc00";
+    ctx.font = "bold 36px VT323, monospace";
+    ctx.fillText("PULSA PLAY PARA COMENZAR", canvas.width / 2, 120);
+}
+
+function actualizarJuego(timestamp) {
+    if (!canvas || !ctx || !juegoIniciado || juegoTerminado) return;
+
+    const delta = tiempoAnterior === 0
+        ? 1
+        : Math.min((timestamp - tiempoAnterior) / (1000 / 60), 2);
+    tiempoAnterior = timestamp;
+
+    dibujarEscenarioBase();
+
+    dino.y += dino.vy * delta;
+    dino.vy += gravedad * delta;
+
+    if (dino.y >= suelo - dino.alto) {
+        dino.y = suelo - dino.alto;
+        dino.saltando = false;
+    }
+
+    cactus.x -= velocidadCactus * delta;
+    if (cactus.x < -cactus.ancho) {
+        cactus.x = canvas.width + 80 + Math.random() * 180;
+        puntaje++;
+        velocidadCactus = Math.min(7 + puntaje * 0.25, 12);
+    }
+
+    if (
+        dino.x + 10 < cactus.x + cactus.ancho - 3 &&
+        dino.x + dino.ancho - 8 > cactus.x + 3 &&
+        dino.y + 8 < cactus.y + cactus.alto &&
+        dino.y + dino.alto > cactus.y + 5
+    ) {
+        juegoTerminado = true;
+        juegoIniciado = false;
+        ctx.fillStyle = "rgba(8, 12, 10, 0.72)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffcc00";
+        ctx.font = "bold 42px VT323, monospace";
+        ctx.fillText("¡FIN DE LA PARTIDA!", canvas.width / 2, 115);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "24px Poppins, sans-serif";
+        ctx.fillText("Pulsa Play o Reiniciar juego para volver a jugar", canvas.width / 2, 155);
+        return;
+    }
+
+    dibujarDino();
+    dibujarCactus();
+
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "right";
+    ctx.font = "22px VT323, monospace";
+    ctx.fillText("PUNTOS: " + String(puntaje).padStart(4, "0"), canvas.width - 22, 30);
+    pasos += delta;
+
+    if (juegoIniciado && !juegoTerminado) {
+        animacionId = requestAnimationFrame(actualizarJuego);
+    }
+}
+
+function iniciarJuego() {
+    if (!canvas) return;
+    if (juegoIniciado && !juegoTerminado) {
+        canvas.focus({ preventScroll: true });
+        return;
+    }
+
+    cancelAnimationFrame(animacionId);
+    if (juegoTerminado) {
+        dino.y = suelo - dino.alto;
+        dino.vy = 0;
+        dino.saltando = false;
+        cactus.x = canvas.width;
+        puntaje = 0;
+        velocidadCactus = 7;
+        pasos = 0;
+        juegoTerminado = false;
+    }
+    tiempoAnterior = 0;
+    juegoIniciado = true;
+    canvas.focus({ preventScroll: true });
+    animacionId = requestAnimationFrame(actualizarJuego);
+}
+
+function saltar() {
+    if (!juegoIniciado || juegoTerminado) return;
+    if (!dino.saltando) {
+        dino.vy = -10;
+        dino.saltando = true;
+    }
+}
+
+function reiniciarJuego() {
+    if (!canvas) return;
+    cancelAnimationFrame(animacionId);
+    tiempoAnterior = 0;
+    dino.y = suelo - dino.alto;
+    dino.vy = 0;
+    dino.saltando = false;
+    cactus.x = canvas.width;
+    puntaje = 0;
+    velocidadCactus = 7;
+    pasos = 0;
+    juegoIniciado = false;
+    juegoTerminado = false;
+    dibujarPantallaEspera();
+}
+
+if (canvas) {
+    canvas.addEventListener("keydown", (e) => {
+        if (e.code !== "Space") return;
+        e.preventDefault();
+        saltar();
+    });
+
+    canvas.addEventListener("click", () => {
+        canvas.focus();
+        if (juegoIniciado && !juegoTerminado) {
+            saltar();
+        }
+    });
+}
+
+if (btnPlayDino) {
+    btnPlayDino.addEventListener("click", iniciarJuego);
+}
+if (btnReiniciar) {
+    btnReiniciar.addEventListener("click", reiniciarJuego);
+}
+
+// Arranque inicial
+taskManager.render(filtroActual, "");
+dibujarPantallaEspera();

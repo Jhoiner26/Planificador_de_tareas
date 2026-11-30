@@ -1,0 +1,181 @@
+/* ============================================================
+   Jhoinercraft · Estilos Visuales Mejorados y Paisaje
+   ============================================================ */
+
+.mc-font {
+    font-family: 'VT323', monospace;
+    letter-spacing: 1.5px;
+}
+
+:root {
+    --mc-verde: #5c8e32;
+    --mc-verde-oscuro: #3b5f1f;
+    --mc-dorado: #ffcc00;
+}
+
+body {
+    background: url('imagenes/Minecraft-final.jpg') no-repeat center center fixed;
+    background-size: cover;
+    font-family: 'Poppins', sans-serif;
+    color: #ffffff;
+    min-height: 100vh;
+}
+
+/* Navbar con efecto vidrio oscuro elegante */
+.navbar {
+    background: rgba(18, 18, 18, 0.85) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 3px solid var(--mc-verde);
+}
+
+.user-badge {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Tarjetas con estilo Glassmorphism y bordes definidos */
+.card-glass {
+    background: rgba(28, 28, 32, 0.82);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.game-panel {
+    max-width: 1500px;
+    margin-inline: auto;
+}
+
+/* Inputs oscuros modernos */
+.mc-input {
+    background: rgba(15, 15, 18, 0.9) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    color: #fff !important;
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+}
+
+.mc-input:focus {
+    border-color: var(--mc-dorado) !important;
+    box-shadow: 0 0 10px rgba(255, 204, 0, 0.3);
+}
+
+/* Botones principales estilo juego */
+.btn-mc {
+    background: linear-gradient(180deg, var(--mc-verde) 0%, var(--mc-verde-oscuro) 100%);
+    color: #fff;
+    border: 1px solid #73b33f;
+    border-radius: 8px;
+    text-transform: uppercase;
+    font-weight: 600;
+    box-shadow: 0 4px 10px rgba(92, 142, 50, 0.4);
+    transition: all 0.2s ease;
+}
+
+.btn-mc:hover {
+    background: linear-gradient(180deg, #6db73d, var(--mc-verde));
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(92, 142, 50, 0.6);
+}
+
+/* Menú lateral con transiciones suaves */
+.nav-link {
+    color: #d1d1d1;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    background: rgba(255, 204, 0, 0.15);
+    color: var(--mc-dorado);
+    padding-left: 1.2rem;
+}
+
+/* Filtros del libro de misiones */
+#filtros-misiones .btn.active {
+    background-color: var(--mc-verde);
+    color: #ffffff;
+    border-color: #73b33f;
+    font-weight: 600;
+}
+
+/* Tarjeta individual de tarea mejorada */
+.tarea-card {
+    background: rgba(20, 20, 24, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 5px solid var(--mc-verde);
+    padding: 1.1rem 1.2rem;
+    border-radius: 10px;
+    transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.tarea-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.tarea-card.prioridad-alta {
+    border-left-color: #ff4d4d;
+}
+
+.tarea-card.prioridad-baja {
+    border-left-color: #3498db;
+}
+
+.tarea-card.tarea-completada {
+    border-left-color: #2ecc71;
+    background: rgba(22, 36, 28, 0.9);
+}
+
+.titulo-completado {
+    text-decoration: line-through;
+    color: #9ae6b4 !important;
+}
+
+/* Minijuego */
+.dino-container {
+    overflow: hidden;
+    background: linear-gradient(180deg, #172b39 0%, #375347 68%, #5b733c 100%);
+    border: 2px solid rgba(255, 204, 0, 0.45);
+    box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.28);
+    cursor: pointer;
+}
+
+canvas#dinoCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+}
+
+canvas#dinoCanvas:focus-visible {
+    outline: 3px solid var(--mc-dorado);
+    outline-offset: -3px;
+}
+
+@media (max-width: 576px) {
+    .navbar {
+        padding-inline: 0.75rem !important;
+    }
+
+    .navbar .container-fluid {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .navbar .container-fluid > .d-flex {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .navbar .mc-input {
+        max-width: 55%;
+    }
+
+    main.container-fluid {
+        padding-inline: 0.75rem !important;
+    }
+}

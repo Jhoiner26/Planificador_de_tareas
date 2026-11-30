@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jhoinercraft - Planificador de Tareas</title>
+    <!-- Fuentes Google: Poppins y VT323 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Estilos propios -->
+    <link href="styles.css" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Barra superior moderna estilo juego -->
+    <nav class="navbar navbar-expand-lg px-4 shadow-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#inicio">
+                <i class="bi bi-controller text-warning fs-3"></i>
+                <span class="mc-font text-white fs-2 tracking-wide">Jhoinercraft</span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <input type="text" id="buscador" class="form-control form-control-sm mc-input" placeholder="Buscar misión...">
+                <div class="user-badge px-3 py-1 rounded-pill d-flex align-items-center gap-2">
+                    <i class="bi bi-person-fill text-warning"></i>
+                    <span class="small fw-bold text-white">Jhoiner (Admin)</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main id="inicio" class="container-fluid py-4 px-4">
+        <!-- Contenedor principal con diseño de tarjetas flotantes -->
+        <div class="row g-4">
+
+            <!-- Columna 1: Menú Lateral -->
+            <div class="col-lg-3">
+                <div class="card-glass p-3 mb-4">
+                    <p class="mc-font text-uppercase text-warning mb-3 fs-4 tracking-wider">Menú Principal</p>
+                    <ul class="nav flex-column gap-2">
+                        <li class="nav-item"><a href="#inicio" data-menu-item="inicio" data-filtro="todas" class="nav-link active rounded-3"><i class="bi bi-compass me-2"></i> Inicio</a></li>
+                        <li class="nav-item"><a href="#misiones" data-menu-item="hoy" data-filtro="hoy" class="nav-link rounded-3"><i class="bi bi-sun me-2"></i> Hoy</a></li>
+                        <li class="nav-item"><a href="#misiones" data-menu-item="misiones" data-filtro="todas" class="nav-link rounded-3"><i class="bi bi-journal-check me-2"></i> Misiones</a></li>
+                        <li class="nav-item"><a href="#misiones" data-menu-item="completadas" data-filtro="completadas" class="nav-link rounded-3"><i class="bi bi-trophy me-2"></i> Completadas</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Columna 2: Formulario de Nueva Tarea -->
+            <div class="col-lg-4">
+                <div id="misiones" class="card-glass p-4">
+                    <h3 class="mc-font fs-2 text-warning mb-3">Nueva Misión</h3>
+
+                    <!-- Alerta de validación (oculta al inicio) -->
+                    <div id="alerta-validacion" class="alert alert-danger d-none py-2 px-3 small mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <span id="mensaje-validacion">Completa el título y la descripción de la misión.</span>
+                    </div>
+
+                    <form id="form-tarea" novalidate>
+                        <div class="mb-3">
+                            <label for="input-titulo" class="form-label small fw-semibold text-white">Título de la Misión</label>
+                            <input type="text" id="input-titulo" class="form-control mc-input" placeholder="Ej: Construir castillo de diamante" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="input-descripcion" class="form-label small fw-semibold text-white">Descripción</label>
+                            <textarea id="input-descripcion" class="form-control mc-input" rows="3" placeholder="Detalles de la aventura..." required></textarea>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="input-fecha" class="form-label small fw-semibold text-white">Fecha</label>
+                                <input type="date" id="input-fecha" class="form-control mc-input" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="input-prioridad" class="form-label small fw-semibold text-white">Prioridad</label>
+                                <select id="input-prioridad" class="form-select mc-input">
+                                    <option value="Baja">Madera (Baja)</option>
+                                    <option value="Media" selected>Hierro (Media)</option>
+                                    <option value="Alta">Diamante (Alta)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="input-estado" class="form-label small fw-semibold text-white">Estado</label>
+                                <select id="input-estado" class="form-select mc-input" required>
+                                    <option value="" selected disabled>Selecciona estado</option>
+                                    <option value="PORHACER">Pendiente</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-mc w-100 fw-bold py-2">
+                            <i class="bi bi-plus-square me-1"></i> Craft Misión
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Columna 3: Lista de Tareas -->
+            <div class="col-lg-5">
+                <div class="card-glass p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="mc-font fs-2 text-warning mb-0">Libro de Misiones</h3>
+                        <span id="contador-tareas" class="badge bg-warning text-dark fs-6 shadow-sm">0</span>
+                    </div>
+
+                    <!-- Filtros -->
+                    <div id="filtros-misiones" class="btn-group w-100 mb-3 p-1 rounded bg-dark border border-secondary" role="group">
+                        <button type="button" data-filtro="todas" class="btn btn-dark btn-sm active rounded-2">Todas</button>
+                        <button type="button" data-filtro="pendientes" class="btn btn-dark btn-sm rounded-2">Pendientes</button>
+                        <button type="button" data-filtro="completadas" class="btn btn-dark btn-sm rounded-2">Completadas</button>
+                        <button type="button" data-filtro="hoy" class="btn btn-dark btn-sm rounded-2">Hoy</button>
+                    </div>
+
+                    <!-- Contenedor de lista -->
+                    <ul id="lista-tareas" class="list-unstyled d-flex flex-column gap-3">
+                        <!-- Carga dinámica con JS -->
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Minijuego Dino Runner -->
+        <section class="card-glass game-panel p-3 p-lg-4 mt-4 text-center" aria-labelledby="game-title">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mb-3">
+                <div class="text-sm-start">
+                    <h1 id="game-title" class="mc-font fs-1 text-warning mb-0"><i class="bi bi-joystick"></i> Dino Runner</h1>
+                    <p class="small text-white-50 mb-0">Pulsa Jugar y usa ESPACIO para saltar. También puedes hacer clic o tocar el juego.</p>
+                </div>
+                <div class="d-flex gap-2 mt-2 mt-sm-0">
+                    <button id="btn-play-dino" type="button" class="btn btn-mc">
+                        <i class="bi bi-play-fill"></i> Jugar
+                    </button>
+                    <button id="btn-reiniciar-dino" type="button" class="btn btn-mc">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reiniciar juego
+                    </button>
+                </div>
+            </div>
+            <div class="dino-container rounded">
+                <canvas id="dinoCanvas" width="900" height="250" tabindex="0" aria-label="Juego Dino Runner. Enfoca el juego y pulsa espacio para saltar, o haz clic para saltar."></canvas>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/taskManager.js"></script>
+    <script src="js/index.js"></script>
+</body>
+
+</html>
