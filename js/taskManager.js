@@ -65,30 +65,44 @@ class TaskManager {
     }
 
     save() {
-        const payload = {
-            tasks: this.tasks,
-            currentId: this.currentId
-        };
-        localStorage.setItem(this.storageKey, JSON.stringify(payload));
+        const tasksJson = JSON.stringify(this.tasks);
+        localStorage.setItem("tasks", tasksJson);
+
+        const currentId = String(this.currentId);
+        localStorage.setItem("currentId", currentId);
     }
 
     load() {
-        const raw = localStorage.getItem(this.storageKey);
-        if (!raw) return;
+        const tasksJson = localStorage.getItem("tasks");
+        let currentId = localStorage.getItem("currentId");
+        const legacyJson = tasksJson === null ? localStorage.getItem(this.storageKey) : null;
 
         try {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed.tasks)) {
-                this.tasks = parsed.tasks;
-                const ultimoId = this.tasks.reduce((maxId, task) => {
-                    return Number.isInteger(task?.id) ? Math.max(maxId, task.id) : maxId;
-                }, 0);
-                const currentId = Number.isInteger(parsed.currentId) ? parsed.currentId : 0;
-                this.currentId = Math.max(currentId, ultimoId);
+            if (tasksJson !== null) {
+                const parsedTasks = JSON.parse(tasksJson);
+                if (!Array.isArray(parsedTasks)) {
+                    throw new TypeError("Las tareas guardadas deben ser un arreglo.");
+                }
+                this.tasks = parsedTasks;
+            } else if (legacyJson !== null) {
+                const legacyData = JSON.parse(legacyJson);
+                if (Array.isArray(legacyData.tasks)) {
+                    this.tasks = legacyData.tasks;
+                    if (currentId === null && Number.isInteger(legacyData.currentId)) {
+                        currentId = String(legacyData.currentId);
+                    }
+                }
             }
         } catch (error) {
-            console.error("Error al cargar misiones desde localStorage:", error);
+            console.error("Error al cargar tareas desde localStorage:", error);
+            return;
         }
+
+        const ultimoId = this.tasks.reduce((maxId, task) => {
+            return Number.isInteger(task?.id) ? Math.max(maxId, task.id) : maxId;
+        }, 0);
+        const idGuardado = currentId === null ? 0 : Number(currentId);
+        this.currentId = Math.max(Number.isSafeInteger(idGuardado) ? idGuardado : 0, ultimoId);
     }
 
     createTaskHtml(id, name, description, dueDate, priority, status) {
