@@ -254,7 +254,7 @@ function dibujarPantallaEspera() {
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffcc00";
     ctx.font = "bold 36px VT323, monospace";
-    ctx.fillText("PULSA PLAY PARA COMENZAR", canvas.width / 2, 120);
+    ctx.fillText("PULSA JUGAR PARA COMENZAR", canvas.width / 2, 120);
 }
 
 function actualizarJuego(timestamp) {
