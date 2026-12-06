@@ -105,7 +105,7 @@ class TaskManager {
         this.currentId = Math.max(Number.isSafeInteger(idGuardado) ? idGuardado : 0, ultimoId);
     }
 
-    createTaskHtml(id, name, description, dueDate, priority, status) {
+    createTaskHtml(id, name, description, dueDate, priority, status, isOverdue) {
         const isDone = status === "DONE";
         const prioridades = {
             baja: "prioridad-baja",
@@ -122,6 +122,7 @@ class TaskManager {
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <h5 class="h6 fw-bold mb-0 text-white ${isDone ? "titulo-completado" : ""}">${escapeHtml(name)}</h5>
                         <span class="badge ${estadoBadgeClase} small">${estadoTexto}</span>
+                        ${isOverdue ? '<span class="badge bg-danger text-white small">Vencida</span>' : ""}
                     </div>
                     <p class="small text-white-50 mb-2">${escapeHtml(description)}</p>
                     <div class="d-flex flex-wrap gap-2">
@@ -155,11 +156,17 @@ class TaskManager {
             String(fechaActual.getDate()).padStart(2, "0")
         ].join("-");
 
+        const isTaskOverdue = (task) => task.status !== "DONE"
+            && typeof task.dueDate === "string"
+            && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate)
+            && task.dueDate < fechaHoy;
+
         const tareasFiltradas = this.tasks.filter((task) => {
             const isDone = task.status === "DONE";
             if (filtro === "pendientes" && isDone) return false;
             if (filtro === "completadas" && !isDone) return false;
             if (filtro === "hoy" && task.dueDate !== fechaHoy) return false;
+            if (filtro === "vencidas" && !isTaskOverdue(task)) return false;
 
             if (termino) {
                 const coincideTitulo = String(task.name).toLowerCase().includes(termino);
@@ -177,7 +184,8 @@ class TaskManager {
                 task.description,
                 task.dueDate,
                 task.priority,
-                task.status
+                task.status,
+                isTaskOverdue(task)
             );
         }
 

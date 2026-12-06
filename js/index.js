@@ -137,6 +137,7 @@ if (filtrosContainer) {
             todas: "misiones",
             pendientes: "",
             completadas: "completadas",
+            vencidas: "misiones",
             hoy: "hoy"
         };
         actualizarVista(boton.dataset.filtro, menuPorFiltro[boton.dataset.filtro]);
