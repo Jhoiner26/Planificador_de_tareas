@@ -1,4 +1,6 @@
-// ===== Clase TaskManager · Jhoinercraft ===== //
+// ===== Clase TaskManager con Backend REST · Jhoinercraft ===== //
+
+const API_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:8080/api/tasks" : "https://jhoinercraft-backend.onrender.com/api/tasks";
 
 function escapeHtml(value) {
     const entities = {
@@ -16,93 +18,93 @@ class TaskManager {
     constructor(currentId = 0) {
         this.tasks = [];
         this.currentId = currentId;
-        this.storageKey = "jhoinercraft_misiones_v1";
     }
 
-    addTask(name, description, dueDate, priority = "Media", status = "PORHACER") {
-        this.currentId++;
+    async load() {
+        try {
+            const response = await fetch(API_URL);
+            if (!response.ok) {
+                throw new Error(`Error al cargar tareas: HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            this.tasks = Array.isArray(data) ? data : [];
+            const maxId = this.tasks.reduce((max, t) => (Number.isInteger(t?.id) ? Math.max(max, t.id) : max), 0);
+            this.currentId = maxId;
+        } catch (error) {
+            console.error("No se pudieron cargar las tareas desde el backend:", error);
+            this.tasks = [];
+        }
+    }
 
-        const nuevaTarea = {
-            id: this.currentId,
-            name: name,
-            description: description,
-            dueDate: dueDate || "Sin fecha",
-            priority: priority,
-            status: status
+    async addTask(name, description, dueDate, priority = "Media", status = "PORHACER") {
+        const payload = {
+            name,
+            description,
+            dueDate,
+            priority,
+            status
         };
 
-        this.tasks.push(nuevaTarea);
-        return nuevaTarea;
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            throw new Error(`Error al crear tarea: HTTP ${response.status}`);
+        }
+
+        const created = await response.json();
+        this.tasks.push(created);
+        return created;
     }
 
     getTaskById(taskId) {
-        let foundTask;
-        for (const task of this.tasks) {
-            if (task.id === taskId) {
-                foundTask = task;
-                break;
-            }
-        }
-        return foundTask;
+        return this.tasks.find((task) => task.id === taskId);
     }
 
-    toggleTaskStatus(taskId) {
+    async toggleTaskStatus(taskId) {
         const task = this.getTaskById(taskId);
-        if (task) {
-            task.status = task.status === "DONE" ? "PORHACER" : "DONE";
-        }
-        return task;
-    }
+        if (!task) return null;
 
-    deleteTask(taskId) {
-        const newTasks = [];
-        for (const task of this.tasks) {
-            if (task.id !== taskId) {
-                newTasks.push(task);
-            }
-        }
-        this.tasks = newTasks;
-    }
+        const nextStatus = task.status === "DONE" ? "PORHACER" : "DONE";
+        const updatedPayload = {
+            name: task.name,
+            description: task.description,
+            dueDate: task.dueDate,
+            priority: task.priority || "Media",
+            status: nextStatus
+        };
 
-    save() {
-        const tasksJson = JSON.stringify(this.tasks);
-        localStorage.setItem("tasks", tasksJson);
+        const response = await fetch(`${API_URL}/${taskId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updatedPayload)
+        });
 
-        const currentId = String(this.currentId);
-        localStorage.setItem("currentId", currentId);
-    }
-
-    load() {
-        const tasksJson = localStorage.getItem("tasks");
-        let currentId = localStorage.getItem("currentId");
-        const legacyJson = tasksJson === null ? localStorage.getItem(this.storageKey) : null;
-
-        try {
-            if (tasksJson !== null) {
-                const parsedTasks = JSON.parse(tasksJson);
-                if (!Array.isArray(parsedTasks)) {
-                    throw new TypeError("Las tareas guardadas deben ser un arreglo.");
-                }
-                this.tasks = parsedTasks;
-            } else if (legacyJson !== null) {
-                const legacyData = JSON.parse(legacyJson);
-                if (Array.isArray(legacyData.tasks)) {
-                    this.tasks = legacyData.tasks;
-                    if (currentId === null && Number.isInteger(legacyData.currentId)) {
-                        currentId = String(legacyData.currentId);
-                    }
-                }
-            }
-        } catch (error) {
-            console.error("Error al cargar tareas desde localStorage:", error);
-            return;
+        if (!response.ok) {
+            throw new Error(`Error al actualizar tarea: HTTP ${response.status}`);
         }
 
-        const ultimoId = this.tasks.reduce((maxId, task) => {
-            return Number.isInteger(task?.id) ? Math.max(maxId, task.id) : maxId;
-        }, 0);
-        const idGuardado = currentId === null ? 0 : Number(currentId);
-        this.currentId = Math.max(Number.isSafeInteger(idGuardado) ? idGuardado : 0, ultimoId);
+        const updated = await response.json();
+        const index = this.tasks.findIndex((t) => t.id === taskId);
+        if (index !== -1) {
+            this.tasks[index] = updated;
+        }
+        return updated;
+    }
+
+    async deleteTask(taskId) {
+        const response = await fetch(`${API_URL}/${taskId}`, {
+            method: "DELETE"
+        });
+
+        if (!response.ok && response.status !== 404) {
+            throw new Error(`Error al eliminar tarea: HTTP ${response.status}`);
+        }
+
+        this.tasks = this.tasks.filter((task) => task.id !== taskId);
     }
 
     createTaskHtml(id, name, description, dueDate, priority, status, isOverdue) {
