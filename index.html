@@ -40,9 +40,9 @@
                 </div>
 
                 <button type="button" class="btn btn-spotify-trigger d-flex align-items-center gap-2 px-3 py-1 rounded-pill"
-                    data-bs-toggle="offcanvas" data-bs-target="#panelMusicaLateral" aria-controls="panelMusicaLateral">
+                    data-bs-toggle="offcanvas" data-bs-target="#panelSpotifyLateral" aria-controls="panelSpotifyLateral">
                     <i class="bi bi-spotify fs-6"></i>
-                    <span class="small fw-semibold d-none d-sm-inline">Música &amp; Relax</span>
+                    <span class="small fw-semibold d-none d-sm-inline">Spotify</span>
                 </button>
 
                 <div class="user-badge px-3 py-1 rounded-pill d-flex align-items-center gap-2">
@@ -53,96 +53,52 @@
         </div>
     </nav>
 
-    <!-- Panel deslizante lateral: Sonido de Lluvia + Playlists de Relajación en Spotify -->
-    <div class="offcanvas offcanvas-end offcanvas-mc text-white" tabindex="-1" id="panelMusicaLateral"
-        aria-labelledby="panelMusicaLateralLabel">
+    <!-- Panel deslizante lateral: Spotify ampliado -->
+    <div class="offcanvas offcanvas-end offcanvas-mc text-white" tabindex="-1" id="panelSpotifyLateral"
+        aria-labelledby="panelSpotifyLateralLabel">
         <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
             <div>
-                <h2 id="panelMusicaLateralLabel" class="mc-font fs-3 text-warning mb-0">
-                    <i class="bi bi-headphones me-1"></i> Zona de Relajación
+                <h2 id="panelSpotifyLateralLabel" class="mc-font fs-3 text-success mb-0">
+                    <i class="bi bi-spotify me-1"></i> Spotify Player
                 </h2>
-                <p class="small text-white-50 mb-0">Música real para concentrarte y descansar</p>
+                <p class="small text-white-50 mb-0">Carga tu playlist o álbum y elige la canción</p>
             </div>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Cerrar panel"></button>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="btn-toggle-sfx" class="btn btn-outline-warning btn-sm py-1 px-2" title="Activar o silenciar sonido de clic en botones">
+                    <i class="bi bi-volume-up-fill me-1"></i>Clics UI
+                </button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Cerrar panel"></button>
+            </div>
         </div>
 
-        <div class="offcanvas-body d-flex flex-column gap-4">
-            <!-- Bloque 1: Sonido natural de lluvia suave -->
-            <div class="musica-card p-3 rounded-3">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="small fw-semibold text-info text-uppercase">
-                        <i class="bi bi-cloud-drizzle me-1"></i> Ambiente Natural
-                    </span>
-                    <button type="button" id="btn-toggle-sfx" class="btn btn-outline-warning btn-sm py-0 px-2" title="Activar o silenciar sonido de clic en botones">
-                        <i class="bi bi-volume-up-fill me-1"></i>Clics UI
-                    </button>
-                </div>
-                <p class="small text-white-50 mb-3">
-                    Sonido continuo de lluvia suave sin melodías, ideal para concentración profunda.
-                </p>
-
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <button type="button" id="btn-toggle-ambient" class="btn btn-mc btn-sm flex-grow-1 py-2">
-                        <i class="bi bi-play-fill me-1"></i> Activar lluvia suave
-                    </button>
-                </div>
-
-                <div>
-                    <label for="rango-volumen-ambient" class="form-label small text-white-50 d-flex justify-content-between mb-1">
-                        <span>Volumen de lluvia</span>
-                        <span id="valor-volumen-ambient">50%</span>
-                    </label>
-                    <input type="range" id="rango-volumen-ambient" class="form-range" min="0" max="100" value="50">
-                </div>
-            </div>
-
-            <!-- Bloque 2: Playlists reales de Relajación y tu Spotify -->
-            <div class="musica-card p-3 rounded-3">
+        <div class="offcanvas-body d-flex flex-column gap-3">
+            <div class="spotify-panel-card p-3 rounded-3 d-flex flex-column flex-grow-1">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="small fw-semibold text-success text-uppercase">
-                        <i class="bi bi-spotify me-1"></i> Música de Relajación
+                        <i class="bi bi-music-note-list me-1"></i> Tu Playlist de Spotify
                     </span>
-                    <button type="button" id="btn-spotify-reset" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Volver a Piano Relajante">
+                    <button type="button" id="btn-spotify-reset" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Restaurar enlace por defecto">
                         <i class="bi bi-arrow-counterclockwise"></i>
-                    </button>
-                </div>
-                <p class="small text-white-50 mb-2">
-                    Elige una playlist de relajación o pega el enlace de tu propia lista de Spotify:
-                </p>
-
-                <!-- Botones rápidos de playlists reales de relajación -->
-                <div class="d-flex flex-wrap gap-1 mb-3">
-                    <button type="button" class="btn btn-outline-light btn-sm flex-grow-1 btn-preset-spotify active"
-                        data-spotify-url="https://open.spotify.com/playlist/37i9dQZF1DX4sWSpwq3LiO">
-                        <i class="bi bi-music-note me-1 text-warning"></i>Piano Paz
-                    </button>
-                    <button type="button" class="btn btn-outline-light btn-sm flex-grow-1 btn-preset-spotify"
-                        data-spotify-url="https://open.spotify.com/playlist/37i9dQZF1DWZeKCadgRdKQ">
-                        <i class="bi bi-stars me-1 text-info"></i>Deep Focus
-                    </button>
-                    <button type="button" class="btn btn-outline-light btn-sm flex-grow-1 btn-preset-spotify"
-                        data-spotify-url="https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn">
-                        <i class="bi bi-cup-hot me-1 text-success"></i>Lo-Fi Chill
                     </button>
                 </div>
 
                 <form id="form-spotify" class="mb-3">
                     <div class="input-group input-group-sm">
                         <input type="url" id="input-spotify-url" class="form-control mc-input"
-                            placeholder="Pega enlace de tu playlist de Spotify..." aria-label="Enlace de Spotify">
+                            placeholder="Pega enlace de playlist, álbum o canción..." aria-label="Enlace de Spotify">
                         <button type="submit" class="btn btn-mc px-3">
                             Cargar
                         </button>
                     </div>
                 </form>
 
-                <div class="spotify-embed-wrapper rounded-3 overflow-hidden">
+                <div class="spotify-embed-wrapper rounded-3 overflow-hidden flex-grow-1">
                     <iframe
                         id="spotify-iframe"
                         title="Reproductor de Spotify"
                         src="https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0"
                         width="100%"
-                        height="380"
+                        height="580"
                         frameborder="0"
                         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                         loading="lazy">
@@ -190,9 +146,9 @@
                         </li>
                         <li class="nav-item pt-2 mt-2 border-top border-secondary border-opacity-25">
                             <button type="button" class="nav-link w-100 text-start d-flex align-items-center gap-2 text-success"
-                                data-bs-toggle="offcanvas" data-bs-target="#panelMusicaLateral" aria-controls="panelMusicaLateral">
+                                data-bs-toggle="offcanvas" data-bs-target="#panelSpotifyLateral" aria-controls="panelSpotifyLateral">
                                 <i class="bi bi-spotify"></i>
-                                <span>Música &amp; Relax</span>
+                                <span>Abrir Spotify</span>
                             </button>
                         </li>
                     </ul>
@@ -324,8 +280,8 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    <script src="js/taskManager.js?v=pro-6"></script>
-    <script src="js/index.js?v=pro-6"></script>
+    <script src="js/taskManager.js?v=pro-7"></script>
+    <script src="js/index.js?v=pro-7"></script>
 </body>
 
 </html>

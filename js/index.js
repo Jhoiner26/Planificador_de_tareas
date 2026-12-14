@@ -1,4 +1,4 @@
-// ===== Lógica Principal + Lluvia Relajante + Spotify + Dino · Jhoinercraft ===== //
+// ===== Lógica Principal + Spotify Player + Dino Runner · Jhoinercraft ===== //
 
 const taskManager = new TaskManager();
 
@@ -18,17 +18,12 @@ const menuLinks = document.querySelectorAll(".nav-link[data-menu-item]");
 const toastElemento = document.querySelector("#toast-notificacion");
 const toastMensaje = document.querySelector("#toast-mensaje");
 
-// Elementos del panel lateral: Lluvia suave + Spotify
-const btnToggleAmbient = document.querySelector("#btn-toggle-ambient");
+// Elementos del panel lateral: Spotify
 const btnToggleSfx = document.querySelector("#btn-toggle-sfx");
-const rangoVolumenAmbient = document.querySelector("#rango-volumen-ambient");
-const valorVolumenAmbient = document.querySelector("#valor-volumen-ambient");
-
 const formSpotify = document.querySelector("#form-spotify");
 const inputSpotifyUrl = document.querySelector("#input-spotify-url");
 const spotifyIframe = document.querySelector("#spotify-iframe");
 const btnSpotifyReset = document.querySelector("#btn-spotify-reset");
-const botonesPresetSpotify = document.querySelectorAll(".btn-preset-spotify");
 
 const SPOTIFY_STORAGE_KEY = "jhoinercraft_spotify_embed_url";
 const SFX_STORAGE_KEY = "jhoinercraft_sfx_enabled";
@@ -37,16 +32,14 @@ const SPOTIFY_DEFAULT_EMBED = "https://open.spotify.com/embed/playlist/37i9dQZF1
 let filtroActual = "todas";
 let menuActual = "inicio";
 
-// ===== Motor de Audio: Lluvia natural suave (ruido marrón filtrado) + Clic sutil ===== //
+// ===== Clic sutil en botones (opcional / silenciable) ===== //
 let audioCtx = null;
-let rainSource = null;
-let rainGain = null;
-let lluviaActiva = false;
 let sfxActivos = localStorage.getItem(SFX_STORAGE_KEY) !== "false";
 
-function asegurarAudioContext() {
+function reproducirClickSutil() {
+    if (!sfxActivos) return;
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return null;
+    if (!AudioContextClass) return;
 
     if (!audioCtx) {
         audioCtx = new AudioContextClass();
@@ -54,17 +47,10 @@ function asegurarAudioContext() {
     if (audioCtx.state === "suspended") {
         audioCtx.resume();
     }
-    return audioCtx;
-}
 
-function reproducirClickSutil() {
-    if (!sfxActivos) return;
-    const ctxAudio = asegurarAudioContext();
-    if (!ctxAudio) return;
-
-    const ahora = ctxAudio.currentTime;
-    const osc = ctxAudio.createOscillator();
-    const clickGain = ctxAudio.createGain();
+    const ahora = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const clickGain = audioCtx.createGain();
 
     osc.type = "sine";
     osc.frequency.setValueAtTime(780, ahora);
@@ -74,7 +60,7 @@ function reproducirClickSutil() {
     clickGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.028);
 
     osc.connect(clickGain);
-    clickGain.connect(ctxAudio.destination);
+    clickGain.connect(audioCtx.destination);
 
     osc.start(ahora);
     osc.stop(ahora + 0.03);
@@ -87,74 +73,6 @@ function actualizarBotonSfx() {
         : '<i class="bi bi-volume-mute-fill me-1"></i>Silencio';
     btnToggleSfx.classList.toggle("btn-outline-warning", sfxActivos);
     btnToggleSfx.classList.toggle("btn-outline-secondary", !sfxActivos);
-}
-
-function obtenerVolumenLluvia() {
-    const val = rangoVolumenAmbient ? Number(rangoVolumenAmbient.value) : 50;
-    return Math.max(0, Math.min(1, val / 100)) * 0.25;
-}
-
-function actualizarBotonLluvia() {
-    if (!btnToggleAmbient) return;
-    btnToggleAmbient.innerHTML = lluviaActiva
-        ? '<i class="bi bi-pause-fill me-1"></i> Pausar lluvia'
-        : '<i class="bi bi-play-fill me-1"></i> Activar lluvia suave';
-}
-
-function iniciarLluviaSuave() {
-    const ctxAudio = asegurarAudioContext();
-    if (!ctxAudio) return;
-
-    detenerLluviaSuave(false);
-
-    // Generar buffer de 4 segundos de ruido marrón (sonido cálido tipo lluvia constante)
-    const bufferSize = ctxAudio.sampleRate * 4;
-    const buffer = ctxAudio.createBuffer(1, bufferSize, ctxAudio.sampleRate);
-    const data = buffer.getChannelData(0);
-
-    let lastOut = 0.0;
-    for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        data[i] = (lastOut + (0.02 * white)) / 1.02;
-        lastOut = data[i];
-        data[i] *= 2.8;
-    }
-
-    rainSource = ctxAudio.createBufferSource();
-    rainSource.buffer = buffer;
-    rainSource.loop = true;
-
-    const filtroLluvia = ctxAudio.createBiquadFilter();
-    filtroLluvia.type = "lowpass";
-    filtroLluvia.frequency.setValueAtTime(650, ctxAudio.currentTime);
-
-    rainGain = ctxAudio.createGain();
-    rainGain.gain.setValueAtTime(0.0001, ctxAudio.currentTime);
-    rainGain.gain.linearRampToValueAtTime(obtenerVolumenLluvia(), ctxAudio.currentTime + 0.8);
-
-    rainSource.connect(filtroLluvia);
-    filtroLluvia.connect(rainGain);
-    rainGain.connect(ctxAudio.destination);
-
-    rainSource.start();
-    lluviaActiva = true;
-    actualizarBotonLluvia();
-}
-
-function detenerLluviaSuave(actualizarUI = true) {
-    if (rainSource) {
-        try {
-            rainSource.stop();
-            rainSource.disconnect();
-        } catch {
-            // Ignorar si ya estaba detenido
-        }
-        rainSource = null;
-    }
-    lluviaActiva = false;
-    if (actualizarUI) {
-        actualizarBotonLluvia();
-    }
 }
 
 document.addEventListener("click", (event) => {
@@ -174,28 +92,7 @@ if (btnToggleSfx) {
     });
 }
 
-if (btnToggleAmbient) {
-    btnToggleAmbient.addEventListener("click", () => {
-        if (lluviaActiva) {
-            detenerLluviaSuave();
-        } else {
-            iniciarLluviaSuave();
-        }
-    });
-}
-
-if (rangoVolumenAmbient) {
-    rangoVolumenAmbient.addEventListener("input", () => {
-        if (valorVolumenAmbient) {
-            valorVolumenAmbient.textContent = `${rangoVolumenAmbient.value}%`;
-        }
-        if (rainGain && audioCtx) {
-            rainGain.gain.setTargetAtTime(obtenerVolumenLluvia(), audioCtx.currentTime, 0.08);
-        }
-    });
-}
-
-// ===== Spotify Embed & Presets de Relajación ===== //
+// ===== Spotify Embed ===== //
 function mostrarToast(texto, tipo = "warning") {
     if (!toastElemento || !toastMensaje || typeof bootstrap === "undefined") return;
 
@@ -226,52 +123,29 @@ function convertirAEmbedSpotify(urlTexto) {
     }
 }
 
-function marcarPresetActivo(embedUrl) {
-    botonesPresetSpotify.forEach((btn) => {
-        const presetEmbed = convertirAEmbedSpotify(btn.dataset.spotifyUrl);
-        btn.classList.toggle("active", presetEmbed === embedUrl);
-    });
-}
-
-function cargarEnSpotify(urlTexto, mensajeExito) {
-    if (!spotifyIframe) return false;
-    const embedUrl = convertirAEmbedSpotify(urlTexto);
-    if (!embedUrl) return false;
-
-    spotifyIframe.src = embedUrl;
-    localStorage.setItem(SPOTIFY_STORAGE_KEY, embedUrl);
-    marcarPresetActivo(embedUrl);
-    if (mensajeExito) {
-        mostrarToast(mensajeExito, "success");
-    }
-    return true;
-}
-
 function inicializarSpotify() {
     if (!spotifyIframe) return;
     const guardado = localStorage.getItem(SPOTIFY_STORAGE_KEY);
-    const urlInicial = guardado || SPOTIFY_DEFAULT_EMBED;
-    spotifyIframe.src = urlInicial;
-    marcarPresetActivo(urlInicial);
+    if (guardado) {
+        spotifyIframe.src = guardado;
+    }
 }
-
-botonesPresetSpotify.forEach((btn) => {
-    btn.addEventListener("click", () => {
-        cargarEnSpotify(btn.dataset.spotifyUrl, `Cargada playlist: ${btn.textContent.trim()}`);
-    });
-});
 
 if (formSpotify) {
     formSpotify.addEventListener("submit", (event) => {
         event.preventDefault();
-        if (!inputSpotifyUrl) return;
+        if (!inputSpotifyUrl || !spotifyIframe) return;
 
-        const ok = cargarEnSpotify(inputSpotifyUrl.value, "Playlist de Spotify cargada.");
-        if (!ok) {
+        const embedUrl = convertirAEmbedSpotify(inputSpotifyUrl.value);
+        if (!embedUrl) {
             mostrarToast("Pega un enlace válido de Spotify (playlist, álbum o canción).", "danger");
             return;
         }
+
+        spotifyIframe.src = embedUrl;
+        localStorage.setItem(SPOTIFY_STORAGE_KEY, embedUrl);
         inputSpotifyUrl.value = "";
+        mostrarToast("Playlist de Spotify cargada.", "success");
     });
 }
 
@@ -280,8 +154,7 @@ if (btnSpotifyReset) {
         if (!spotifyIframe) return;
         spotifyIframe.src = SPOTIFY_DEFAULT_EMBED;
         localStorage.removeItem(SPOTIFY_STORAGE_KEY);
-        marcarPresetActivo(SPOTIFY_DEFAULT_EMBED);
-        mostrarToast("Restaurada playlist Piano Paz.", "warning");
+        mostrarToast("Restaurada la playlist por defecto.", "warning");
     });
 }
 
@@ -712,7 +585,6 @@ if (btnReiniciar) {
 // Arranque inicial cargando desde la API
 (async () => {
     actualizarBotonSfx();
-    actualizarBotonLluvia();
     inicializarSpotify();
     await taskManager.load();
     taskManager.render(filtroActual, "");

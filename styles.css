@@ -80,36 +80,32 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
-/* Panel deslizante lateral (Offcanvas) */
+/* Panel deslizante lateral (Spotify ampliado) */
 .offcanvas-mc {
-    background: rgba(18, 20, 25, 0.96);
+    background: rgba(18, 20, 25, 0.97);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border-left: 2px solid rgba(255, 204, 0, 0.25);
-    width: min(440px, 100vw) !important;
+    border-left: 2px solid rgba(29, 185, 84, 0.35);
+    width: min(500px, 100vw) !important;
 }
 
-.musica-card {
+.spotify-panel-card {
     background: rgba(13, 15, 19, 0.92);
     border: 1px solid rgba(255, 255, 255, 0.11);
-}
-
-.musica-card .btn-outline-light.active {
-    background: rgba(255, 204, 0, 0.18);
-    border-color: var(--mc-dorado);
-    color: var(--mc-dorado);
+    min-height: 100%;
 }
 
 .spotify-embed-wrapper {
     background: rgba(10, 12, 15, 0.95);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    min-height: 380px;
+    min-height: 580px;
 }
 
 .spotify-embed-wrapper iframe {
     display: block;
     width: 100%;
-    height: 380px;
+    height: 100%;
+    min-height: 580px;
     border-radius: 12px;
 }
 
@@ -313,6 +309,11 @@ canvas#dinoCanvas:focus-visible {
 
     .user-badge span {
         display: none;
+    }
+
+    .spotify-embed-wrapper,
+    .spotify-embed-wrapper iframe {
+        min-height: 460px;
     }
 
     main.container-fluid {
