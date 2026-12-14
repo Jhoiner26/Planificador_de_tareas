@@ -32,38 +32,53 @@ const SPOTIFY_DEFAULT_EMBED = "https://open.spotify.com/embed/playlist/37i9dQZF1
 let filtroActual = "todas";
 let menuActual = "inicio";
 
-// ===== Clic sutil en botones (opcional / silenciable) ===== //
+// ===== Clic en botones con desbloqueo asíncrono de AudioContext ===== //
 let audioCtx = null;
 let sfxActivos = localStorage.getItem(SFX_STORAGE_KEY) !== "false";
+let ultimoSonidoMs = 0;
 
-function reproducirClickSutil() {
-    if (!sfxActivos) return;
+async function asegurarAudioContext() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
+    if (!AudioContextClass) return null;
 
     if (!audioCtx) {
         audioCtx = new AudioContextClass();
     }
     if (audioCtx.state === "suspended") {
-        audioCtx.resume();
+        try {
+            await audioCtx.resume();
+        } catch {
+            return null;
+        }
     }
+    return audioCtx.state === "running" ? audioCtx : null;
+}
 
-    const ahora = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const clickGain = audioCtx.createGain();
+async function reproducirClickSutil() {
+    if (!sfxActivos) return;
+    const ahoraMs = performance.now();
+    if (ahoraMs - ultimoSonidoMs < 45) return;
+    ultimoSonidoMs = ahoraMs;
 
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(780, ahora);
-    osc.frequency.exponentialRampToValueAtTime(340, ahora + 0.025);
+    const ctxAudio = await asegurarAudioContext();
+    if (!ctxAudio) return;
 
-    clickGain.gain.setValueAtTime(0.08, ahora);
-    clickGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.028);
+    const ahora = ctxAudio.currentTime;
+    const osc = ctxAudio.createOscillator();
+    const clickGain = ctxAudio.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(920, ahora);
+    osc.frequency.exponentialRampToValueAtTime(360, ahora + 0.032);
+
+    clickGain.gain.setValueAtTime(0.14, ahora);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.035);
 
     osc.connect(clickGain);
-    clickGain.connect(audioCtx.destination);
+    clickGain.connect(ctxAudio.destination);
 
     osc.start(ahora);
-    osc.stop(ahora + 0.03);
+    osc.stop(ahora + 0.038);
 }
 
 function actualizarBotonSfx() {
@@ -75,19 +90,19 @@ function actualizarBotonSfx() {
     btnToggleSfx.classList.toggle("btn-outline-secondary", !sfxActivos);
 }
 
-document.addEventListener("click", (event) => {
+document.addEventListener("pointerdown", (event) => {
     const disparador = event.target.closest("button, .nav-link, .navbar-brand");
     if (!disparador || disparador.id === "btn-toggle-sfx") return;
     reproducirClickSutil();
 });
 
 if (btnToggleSfx) {
-    btnToggleSfx.addEventListener("click", () => {
+    btnToggleSfx.addEventListener("click", async () => {
         sfxActivos = !sfxActivos;
         localStorage.setItem(SFX_STORAGE_KEY, String(sfxActivos));
         actualizarBotonSfx();
         if (sfxActivos) {
-            reproducirClickSutil();
+            await reproducirClickSutil();
         }
     });
 }
