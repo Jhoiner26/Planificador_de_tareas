@@ -1,9 +1,7 @@
 // ===== Lógica Principal + Minijuego Dino · Jhoinercraft ===== //
 
 const taskManager = new TaskManager();
-taskManager.load();
 
-// Captura de elementos del DOM
 const formTarea = document.querySelector("#form-tarea");
 const inputTitulo = document.querySelector("#input-titulo");
 const inputDescripcion = document.querySelector("#input-descripcion");
@@ -64,7 +62,7 @@ function validFormFieldInput(data) {
     return { valido: true, mensaje: "" };
 }
 
-function agregarTarea(event) {
+async function agregarTarea(event) {
     event.preventDefault();
 
     const datosFormulario = {
@@ -83,17 +81,20 @@ function agregarTarea(event) {
 
     ocultarErrorValidacion();
 
-    taskManager.addTask(
-        datosFormulario.name,
-        datosFormulario.description,
-        datosFormulario.dueDate,
-        datosFormulario.priority,
-        datosFormulario.status
-    );
-
-    taskManager.save();
-    taskManager.render(filtroActual, buscador ? buscador.value : "");
-    formTarea.reset();
+    try {
+        await taskManager.addTask(
+            datosFormulario.name,
+            datosFormulario.description,
+            datosFormulario.dueDate,
+            datosFormulario.priority,
+            datosFormulario.status
+        );
+        taskManager.render(filtroActual, buscador ? buscador.value : "");
+        formTarea.reset();
+    } catch (error) {
+        mostrarErrorValidacion("No se pudo guardar la misión en el servidor. Verifica que Spring Boot esté activo.");
+        console.error(error);
+    }
 }
 
 if (formTarea) {
@@ -101,7 +102,7 @@ if (formTarea) {
 }
 
 if (listaTareas) {
-    listaTareas.addEventListener("click", (event) => {
+    listaTareas.addEventListener("click", async (event) => {
         const botonCompletar = event.target.closest(".done-button");
         const botonEliminar = event.target.closest(".delete-button");
 
@@ -110,9 +111,13 @@ if (listaTareas) {
             if (!parentTask) return;
 
             const taskId = Number(parentTask.dataset.taskId);
-            taskManager.toggleTaskStatus(taskId);
-            taskManager.save();
-            taskManager.render(filtroActual, buscador ? buscador.value : "");
+            try {
+                await taskManager.toggleTaskStatus(taskId);
+                taskManager.render(filtroActual, buscador ? buscador.value : "");
+            } catch (error) {
+                mostrarErrorValidacion("No se pudo actualizar el estado de la misión.");
+                console.error(error);
+            }
             return;
         }
 
@@ -121,9 +126,13 @@ if (listaTareas) {
             if (!parentTask) return;
 
             const taskId = Number(parentTask.dataset.taskId);
-            taskManager.deleteTask(taskId);
-            taskManager.save();
-            taskManager.render(filtroActual, buscador ? buscador.value : "");
+            try {
+                await taskManager.deleteTask(taskId);
+                taskManager.render(filtroActual, buscador ? buscador.value : "");
+            } catch (error) {
+                mostrarErrorValidacion("No se pudo eliminar la misión.");
+                console.error(error);
+            }
         }
     });
 }
@@ -387,6 +396,9 @@ if (btnReiniciar) {
     btnReiniciar.addEventListener("click", reiniciarJuego);
 }
 
-// Arranque inicial
-taskManager.render(filtroActual, "");
-dibujarPantallaEspera();
+// Arranque inicial cargando desde la API
+(async () => {
+    await taskManager.load();
+    taskManager.render(filtroActual, "");
+    dibujarPantallaEspera();
+})();
