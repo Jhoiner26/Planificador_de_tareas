@@ -7,6 +7,7 @@
     --mc-verde-claro: #73b33f;
     --mc-verde-oscuro: #3b5f1f;
     --mc-dorado: #ffcc00;
+    --mc-spotify: #1db954;
     --mc-panel: rgba(20, 22, 26, 0.9);
     --mc-tarjeta: rgba(16, 18, 22, 0.94);
     --mc-input-bg: rgba(12, 14, 18, 0.94);
@@ -46,7 +47,7 @@ body {
 }
 
 .search-group {
-    max-width: 280px;
+    max-width: 260px;
 }
 
 .mc-input-addon {
@@ -61,9 +62,52 @@ body {
     border-radius: 0 8px 8px 0;
 }
 
+.btn-spotify-trigger {
+    background: rgba(29, 185, 84, 0.14);
+    color: #7ee7a2;
+    border: 1px solid rgba(29, 185, 84, 0.45);
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.btn-spotify-trigger:hover {
+    background: rgba(29, 185, 84, 0.28);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
 .user-badge {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* Panel deslizante lateral (Offcanvas) */
+.offcanvas-mc {
+    background: rgba(18, 20, 25, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-left: 2px solid rgba(255, 204, 0, 0.25);
+    width: min(410px, 100vw) !important;
+}
+
+.musica-card {
+    background: rgba(13, 15, 19, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.musica-card .btn-outline-light.active {
+    background: rgba(255, 204, 0, 0.18);
+    border-color: var(--mc-dorado);
+    color: var(--mc-dorado);
+}
+
+.spotify-embed-wrapper {
+    background: rgba(10, 12, 15, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.spotify-embed-wrapper iframe {
+    display: block;
+    border-radius: 12px;
 }
 
 /* Tarjetas principales con glassmorphism */
@@ -214,17 +258,6 @@ body {
 .titulo-completado {
     text-decoration: line-through;
     color: #9ae6b4 !important;
-}
-
-/* Widget de Spotify */
-.spotify-embed-wrapper {
-    background: rgba(12, 14, 18, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.spotify-embed-wrapper iframe {
-    display: block;
-    border-radius: 12px;
 }
 
 /* Minijuego Dino Runner */

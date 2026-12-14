@@ -39,6 +39,12 @@
                     <input type="search" id="buscador" class="form-control mc-input" placeholder="Buscar misión..." aria-label="Buscar misión">
                 </div>
 
+                <button type="button" class="btn btn-spotify-trigger d-flex align-items-center gap-2 px-3 py-1 rounded-pill"
+                    data-bs-toggle="offcanvas" data-bs-target="#panelMusicaLateral" aria-controls="panelMusicaLateral">
+                    <i class="bi bi-spotify fs-6"></i>
+                    <span class="small fw-semibold d-none d-sm-inline">Música &amp; Spotify</span>
+                </button>
+
                 <div class="user-badge px-3 py-1 rounded-pill d-flex align-items-center gap-2">
                     <i class="bi bi-person-badge-fill text-warning fs-6"></i>
                     <span class="small fw-semibold text-white text-nowrap">Jhoiner · Admin</span>
@@ -47,11 +53,103 @@
         </div>
     </nav>
 
+    <!-- Panel deslizante lateral: Música predeterminada + Spotify -->
+    <div class="offcanvas offcanvas-end offcanvas-mc text-white" tabindex="-1" id="panelMusicaLateral"
+        aria-labelledby="panelMusicaLateralLabel">
+        <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+            <div>
+                <h2 id="panelMusicaLateralLabel" class="mc-font fs-3 text-warning mb-0">
+                    <i class="bi bi-music-note-beamed me-1"></i> Ambiente &amp; Spotify
+                </h2>
+                <p class="small text-white-50 mb-0">Música tranquila o tu playlist personal</p>
+            </div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Cerrar panel"></button>
+        </div>
+
+        <div class="offcanvas-body d-flex flex-column gap-4">
+            <!-- Bloque 1: Música predeterminada tranquila -->
+            <div class="musica-card p-3 rounded-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small fw-semibold text-warning text-uppercase">
+                        <i class="bi bi-stars me-1"></i> Música predeterminada
+                    </span>
+                    <span class="badge text-bg-dark border border-secondary small">Modo Paz</span>
+                </div>
+                <p class="small text-white-50 mb-3">
+                    Melodía suave estilo piano/ambiente para enfocarte mientras organizas tus misiones.
+                </p>
+
+                <div class="d-grid gap-2 mb-3">
+                    <button type="button" id="btn-ambient-1" data-preset="calma" class="btn btn-outline-light btn-sm text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-cloud-sun me-2 text-warning"></i>Amanecer en la Aldea</span>
+                        <span class="badge bg-dark text-white-50">Calma</span>
+                    </button>
+                    <button type="button" id="btn-ambient-2" data-preset="noche" class="btn btn-outline-light btn-sm text-start d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-moon-stars me-2 text-info"></i>Brisa de Medianoche</span>
+                        <span class="badge bg-dark text-white-50">Suave</span>
+                    </button>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <button type="button" id="btn-toggle-ambient" class="btn btn-mc btn-sm flex-grow-1 py-2">
+                        <i class="bi bi-play-fill me-1"></i> Reproducir ambiente
+                    </button>
+                </div>
+
+                <div>
+                    <label for="rango-volumen-ambient" class="form-label small text-white-50 d-flex justify-content-between mb-1">
+                        <span>Volumen ambiente</span>
+                        <span id="valor-volumen-ambient">35%</span>
+                    </label>
+                    <input type="range" id="rango-volumen-ambient" class="form-range" min="0" max="100" value="35">
+                </div>
+            </div>
+
+            <!-- Bloque 2: Conectar con Spotify -->
+            <div class="musica-card p-3 rounded-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small fw-semibold text-success text-uppercase">
+                        <i class="bi bi-spotify me-1"></i> Conectar con Spotify
+                    </span>
+                    <button type="button" id="btn-spotify-reset" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Restaurar enlace guardado">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                </div>
+                <p class="small text-white-50 mb-3">
+                    Pega el enlace de tu playlist, álbum o canción de Spotify para cargarlo aquí.
+                </p>
+
+                <form id="form-spotify" class="mb-3">
+                    <div class="input-group input-group-sm">
+                        <input type="url" id="input-spotify-url" class="form-control mc-input"
+                            placeholder="https://open.spotify.com/playlist/..." aria-label="Enlace de Spotify">
+                        <button type="submit" class="btn btn-mc px-3">
+                            Cargar
+                        </button>
+                    </div>
+                </form>
+
+                <div class="spotify-embed-wrapper rounded-3 overflow-hidden">
+                    <iframe
+                        id="spotify-iframe"
+                        title="Reproductor de Spotify"
+                        src="https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0"
+                        width="100%"
+                        height="152"
+                        frameborder="0"
+                        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                        loading="lazy">
+                    </iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <main id="inicio" class="container-fluid py-4 px-3 px-lg-4">
         <div class="row g-4 align-items-start">
 
-            <!-- Columna 1: Menú Lateral + Spotify -->
-            <aside class="col-lg-3 d-flex flex-column gap-4">
+            <!-- Columna 1: Menú Lateral -->
+            <aside class="col-lg-3">
                 <div class="card-glass p-3 p-xl-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
                         <h2 class="mc-font text-uppercase text-warning mb-0 fs-4">Menú Principal</h2>
@@ -83,42 +181,14 @@
                                 <span>Completadas</span>
                             </a>
                         </li>
-                    </ul>
-                </div>
-
-                <!-- Widget de Spotify -->
-                <div class="card-glass p-3 p-xl-4">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h2 class="mc-font text-uppercase text-warning mb-0 fs-4">
-                            <i class="bi bi-spotify text-success me-1"></i> Ambiente Spotify
-                        </h2>
-                        <button type="button" id="btn-spotify-default" class="btn btn-outline-light btn-sm py-0 px-2" title="Restaurar playlist tranquila por defecto">
-                            <i class="bi bi-arrow-counterclockwise"></i>
-                        </button>
-                    </div>
-                    <p class="small text-white-50 mb-3">Conecta tu playlist, álbum o canción de Spotify para concentrarte.</p>
-
-                    <form id="form-spotify" class="mb-3">
-                        <div class="input-group input-group-sm">
-                            <input type="url" id="input-spotify-url" class="form-control mc-input" placeholder="Pega enlace de Spotify..." aria-label="Enlace de Spotify">
-                            <button type="submit" class="btn btn-mc px-2" title="Cargar enlace de Spotify">
-                                <i class="bi bi-check2"></i>
+                        <li class="nav-item pt-2 mt-2 border-top border-secondary border-opacity-25">
+                            <button type="button" class="nav-link w-100 text-start d-flex align-items-center gap-2 text-success"
+                                data-bs-toggle="offcanvas" data-bs-target="#panelMusicaLateral" aria-controls="panelMusicaLateral">
+                                <i class="bi bi-spotify"></i>
+                                <span>Música &amp; Spotify</span>
                             </button>
-                        </div>
-                    </form>
-
-                    <div class="spotify-embed-wrapper rounded-3 overflow-hidden">
-                        <iframe
-                            id="spotify-iframe"
-                            title="Reproductor de Spotify"
-                            src="https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0"
-                            width="100%"
-                            height="152"
-                            frameborder="0"
-                            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                            loading="lazy">
-                        </iframe>
-                    </div>
+                        </li>
+                    </ul>
                 </div>
             </aside>
 
@@ -247,8 +317,8 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    <script src="js/taskManager.js?v=pro-2"></script>
-    <script src="js/index.js?v=pro-2"></script>
+    <script src="js/taskManager.js?v=pro-3"></script>
+    <script src="js/index.js?v=pro-3"></script>
 </body>
 
 </html>

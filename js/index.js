@@ -1,4 +1,4 @@
-// ===== Lógica Principal + Spotify + Minijuego Dino · Jhoinercraft ===== //
+// ===== Lógica Principal + Ambiente + Spotify + Minijuego Dino · Jhoinercraft ===== //
 
 const taskManager = new TaskManager();
 
@@ -18,11 +18,17 @@ const menuLinks = document.querySelectorAll(".nav-link[data-menu-item]");
 const toastElemento = document.querySelector("#toast-notificacion");
 const toastMensaje = document.querySelector("#toast-mensaje");
 
-// Elementos del widget de Spotify
+// Elementos del panel lateral: Música predeterminada + Spotify
+const btnAmbient1 = document.querySelector("#btn-ambient-1");
+const btnAmbient2 = document.querySelector("#btn-ambient-2");
+const btnToggleAmbient = document.querySelector("#btn-toggle-ambient");
+const rangoVolumenAmbient = document.querySelector("#rango-volumen-ambient");
+const valorVolumenAmbient = document.querySelector("#valor-volumen-ambient");
+
 const formSpotify = document.querySelector("#form-spotify");
 const inputSpotifyUrl = document.querySelector("#input-spotify-url");
 const spotifyIframe = document.querySelector("#spotify-iframe");
-const btnSpotifyDefault = document.querySelector("#btn-spotify-default");
+const btnSpotifyReset = document.querySelector("#btn-spotify-reset");
 
 const SPOTIFY_STORAGE_KEY = "jhoinercraft_spotify_embed_url";
 const SPOTIFY_DEFAULT_EMBED = "https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0";
@@ -30,6 +36,134 @@ const SPOTIFY_DEFAULT_EMBED = "https://open.spotify.com/embed/playlist/37i9dQZF1
 let filtroActual = "todas";
 let menuActual = "inicio";
 
+// ===== Reproductor ambiente tranquilo estilo Minecraft (Web Audio API) ===== //
+const AMBIENT_PRESETS = {
+    calma: [261.63, 329.63, 392.0, 493.88, 523.25, 392.0, 329.63, 293.66], // C4, E4, G4, B4, C5...
+    noche: [220.0, 261.63, 329.63, 392.0, 440.0, 329.63, 293.66, 246.94]   // A3, C4, E4, G4, A4...
+};
+
+let presetActual = "calma";
+let audioCtx = null;
+let gainNode = null;
+let timerNota = null;
+let indiceNota = 0;
+let ambienteSonando = false;
+
+function actualizarBotonesPreset() {
+    if (btnAmbient1) btnAmbient1.classList.toggle("active", presetActual === "calma");
+    if (btnAmbient2) btnAmbient2.classList.toggle("active", presetActual === "noche");
+}
+
+function actualizarBotonPlayAmbient() {
+    if (!btnToggleAmbient) return;
+    btnToggleAmbient.innerHTML = ambienteSonando
+        ? '<i class="bi bi-pause-fill me-1"></i> Pausar ambiente'
+        : '<i class="bi bi-play-fill me-1"></i> Reproducir ambiente';
+}
+
+function obtenerVolumenNormalizado() {
+    const val = rangoVolumenAmbient ? Number(rangoVolumenAmbient.value) : 35;
+    return Math.max(0, Math.min(1, val / 100)) * 0.16;
+}
+
+function reproducirNotaSuave(frecuencia) {
+    if (!audioCtx || !gainNode || !ambienteSonando) return;
+
+    const ahora = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const notaGain = audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(frecuencia, ahora);
+
+    notaGain.gain.setValueAtTime(0.0001, ahora);
+    notaGain.gain.linearRampToValueAtTime(1, ahora + 0.35);
+    notaGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 2.6);
+
+    osc.connect(notaGain);
+    notaGain.connect(gainNode);
+
+    osc.start(ahora);
+    osc.stop(ahora + 2.7);
+}
+
+function iniciarAmbiente() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = obtenerVolumenNormalizado();
+        gainNode.connect(audioCtx.destination);
+    }
+
+    if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+    }
+
+    gainNode.gain.setTargetAtTime(obtenerVolumenNormalizado(), audioCtx.currentTime, 0.08);
+    ambienteSonando = true;
+    actualizarBotonPlayAmbient();
+
+    clearInterval(timerNota);
+    const notas = AMBIENT_PRESETS[presetActual] || AMBIENT_PRESETS.calma;
+    reproducirNotaSuave(notas[indiceNota % notas.length]);
+    indiceNota++;
+
+    timerNota = setInterval(() => {
+        const escala = AMBIENT_PRESETS[presetActual] || AMBIENT_PRESETS.calma;
+        reproducirNotaSuave(escala[indiceNota % escala.length]);
+        indiceNota++;
+    }, 2200);
+}
+
+function detenerAmbiente() {
+    ambienteSonando = false;
+    clearInterval(timerNota);
+    actualizarBotonPlayAmbient();
+}
+
+if (btnAmbient1) {
+    btnAmbient1.addEventListener("click", () => {
+        presetActual = "calma";
+        indiceNota = 0;
+        actualizarBotonesPreset();
+        if (ambienteSonando) iniciarAmbiente();
+    });
+}
+
+if (btnAmbient2) {
+    btnAmbient2.addEventListener("click", () => {
+        presetActual = "noche";
+        indiceNota = 0;
+        actualizarBotonesPreset();
+        if (ambienteSonando) iniciarAmbiente();
+    });
+}
+
+if (btnToggleAmbient) {
+    btnToggleAmbient.addEventListener("click", () => {
+        if (ambienteSonando) {
+            detenerAmbiente();
+        } else {
+            iniciarAmbiente();
+        }
+    });
+}
+
+if (rangoVolumenAmbient) {
+    rangoVolumenAmbient.addEventListener("input", () => {
+        if (valorVolumenAmbient) {
+            valorVolumenAmbient.textContent = `${rangoVolumenAmbient.value}%`;
+        }
+        if (gainNode && audioCtx) {
+            gainNode.gain.setTargetAtTime(obtenerVolumenNormalizado(), audioCtx.currentTime, 0.05);
+        }
+    });
+}
+
+// ===== Spotify Embed ===== //
 function mostrarToast(texto, tipo = "warning") {
     if (!toastElemento || !toastMensaje || typeof bootstrap === "undefined") return;
 
@@ -86,15 +220,16 @@ if (formSpotify) {
     });
 }
 
-if (btnSpotifyDefault) {
-    btnSpotifyDefault.addEventListener("click", () => {
+if (btnSpotifyReset) {
+    btnSpotifyReset.addEventListener("click", () => {
         if (!spotifyIframe) return;
         spotifyIframe.src = SPOTIFY_DEFAULT_EMBED;
         localStorage.removeItem(SPOTIFY_STORAGE_KEY);
-        mostrarToast("Restaurada la música tranquila por defecto.", "warning");
+        mostrarToast("Restaurada la playlist por defecto.", "warning");
     });
 }
 
+// ===== Misiones y Filtros ===== //
 function actualizarVista(filtro, menuItem) {
     filtroActual = filtro || "todas";
     menuActual = menuItem || "misiones";
@@ -271,11 +406,15 @@ if (filtrosContainer) {
 }
 
 menuLinks.forEach((link) => {
+    const filtro = link.dataset.filtro;
+    const menuItem = link.dataset.menuItem;
+    if (!filtro || !menuItem) return;
+
     link.addEventListener("click", () => {
-        if (link.dataset.menuItem === "inicio" && buscador) {
+        if (menuItem === "inicio" && buscador) {
             buscador.value = "";
         }
-        actualizarVista(link.dataset.filtro, link.dataset.menuItem);
+        actualizarVista(filtro, menuItem);
     });
 });
 
@@ -516,6 +655,8 @@ if (btnReiniciar) {
 
 // Arranque inicial cargando desde la API
 (async () => {
+    actualizarBotonesPreset();
+    actualizarBotonPlayAmbient();
     inicializarSpotify();
     await taskManager.load();
     taskManager.render(filtroActual, "");
