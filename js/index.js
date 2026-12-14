@@ -1,4 +1,4 @@
-// ===== Lógica Principal + Relax Minecraft + Clics MC + Spotify + Dino · Jhoinercraft ===== //
+// ===== Lógica Principal + Lluvia Relajante + Spotify + Dino · Jhoinercraft ===== //
 
 const taskManager = new TaskManager();
 
@@ -18,9 +18,7 @@ const menuLinks = document.querySelectorAll(".nav-link[data-menu-item]");
 const toastElemento = document.querySelector("#toast-notificacion");
 const toastMensaje = document.querySelector("#toast-mensaje");
 
-// Elementos del panel lateral: Relax Minecraft + Spotify
-const btnAmbient1 = document.querySelector("#btn-ambient-1");
-const btnAmbient2 = document.querySelector("#btn-ambient-2");
+// Elementos del panel lateral: Lluvia suave + Spotify
 const btnToggleAmbient = document.querySelector("#btn-toggle-ambient");
 const btnToggleSfx = document.querySelector("#btn-toggle-sfx");
 const rangoVolumenAmbient = document.querySelector("#rango-volumen-ambient");
@@ -30,6 +28,7 @@ const formSpotify = document.querySelector("#form-spotify");
 const inputSpotifyUrl = document.querySelector("#input-spotify-url");
 const spotifyIframe = document.querySelector("#spotify-iframe");
 const btnSpotifyReset = document.querySelector("#btn-spotify-reset");
+const botonesPresetSpotify = document.querySelectorAll(".btn-preset-spotify");
 
 const SPOTIFY_STORAGE_KEY = "jhoinercraft_spotify_embed_url";
 const SFX_STORAGE_KEY = "jhoinercraft_sfx_enabled";
@@ -38,38 +37,11 @@ const SPOTIFY_DEFAULT_EMBED = "https://open.spotify.com/embed/playlist/37i9dQZF1
 let filtroActual = "todas";
 let menuActual = "inicio";
 
-// ===== Motor de Audio: Relax tipo Minecraft (con filtro cálido + eco) y Clic MC ===== //
-// Cada paso incluye: { acordes: [frecuencias], melodia: frecuencia | null, pausaMs: duración hasta el siguiente paso }
-const RELAX_PRESETS = {
-    pradera: [
-        // Inspirado en la calma abierta de "Sweden" (Fmaj7 -> C/E -> Dm7 -> Bbmaj7 -> C)
-        { acordes: [174.61, 261.63, 329.63], melodia: 523.25, pausaMs: 3400 },
-        { acordes: [164.81, 261.63, 392.0], melodia: 493.88, pausaMs: 3600 },
-        { acordes: [146.83, 220.0, 261.63], melodia: 440.0, pausaMs: 3500 },
-        { acordes: [233.08, 293.66, 349.23], melodia: 392.0, pausaMs: 3800 },
-        { acordes: [130.81, 261.63, 329.63], melodia: null, pausaMs: 2800 },
-        { acordes: [174.61, 261.63, 349.23], melodia: 587.33, pausaMs: 3600 },
-        { acordes: [164.81, 246.94, 392.0], melodia: 523.25, pausaMs: 3900 }
-    ],
-    estrellas: [
-        // Inspirado en la atmósfera flotante de "Subwoofer Lullaby" (Cmaj7 -> Am7 -> Fmaj7 -> G6)
-        { acordes: [130.81, 246.94, 293.66], melodia: 392.0, pausaMs: 3700 },
-        { acordes: [110.0, 196.0, 261.63], melodia: 329.63, pausaMs: 3500 },
-        { acordes: [174.61, 261.63, 329.63], melodia: null, pausaMs: 2900 },
-        { acordes: [196.0, 293.66, 329.63], melodia: 440.0, pausaMs: 3600 },
-        { acordes: [130.81, 196.0, 246.94], melodia: 392.0, pausaMs: 4000 }
-    ]
-};
-
-let presetActual = "pradera";
+// ===== Motor de Audio: Lluvia natural suave (ruido marrón filtrado) + Clic sutil ===== //
 let audioCtx = null;
-let masterGain = null;
-let filtroCalido = null;
-let delayNode = null;
-let delayFeedback = null;
-let timerPaso = null;
-let indicePaso = 0;
-let ambienteSonando = false;
+let rainSource = null;
+let rainGain = null;
+let lluviaActiva = false;
 let sfxActivos = localStorage.getItem(SFX_STORAGE_KEY) !== "false";
 
 function asegurarAudioContext() {
@@ -78,40 +50,14 @@ function asegurarAudioContext() {
 
     if (!audioCtx) {
         audioCtx = new AudioContextClass();
-
-        // Filtro pasa-bajos cálido para evitar brillos duros
-        filtroCalido = audioCtx.createBiquadFilter();
-        filtroCalido.type = "lowpass";
-        filtroCalido.frequency.setValueAtTime(1150, audioCtx.currentTime);
-        filtroCalido.Q.setValueAtTime(0.7, audioCtx.currentTime);
-
-        // Eco / espacio ambiental suave estilo campo abierto
-        delayNode = audioCtx.createDelay(2.0);
-        delayNode.delayTime.setValueAtTime(0.42, audioCtx.currentTime);
-
-        delayFeedback = audioCtx.createGain();
-        delayFeedback.gain.setValueAtTime(0.26, audioCtx.currentTime);
-
-        masterGain = audioCtx.createGain();
-        masterGain.gain.setValueAtTime(obtenerVolumenNormalizado(), audioCtx.currentTime);
-
-        filtroCalido.connect(masterGain);
-        filtroCalido.connect(delayNode);
-        delayNode.connect(delayFeedback);
-        delayFeedback.connect(delayNode);
-        delayFeedback.connect(masterGain);
-
-        masterGain.connect(audioCtx.destination);
     }
-
     if (audioCtx.state === "suspended") {
         audioCtx.resume();
     }
-
     return audioCtx;
 }
 
-function reproducirClickMinecraft() {
+function reproducirClickSutil() {
     if (!sfxActivos) return;
     const ctxAudio = asegurarAudioContext();
     if (!ctxAudio) return;
@@ -120,113 +66,101 @@ function reproducirClickMinecraft() {
     const osc = ctxAudio.createOscillator();
     const clickGain = ctxAudio.createGain();
 
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(1120, ahora);
-    osc.frequency.exponentialRampToValueAtTime(510, ahora + 0.032);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(780, ahora);
+    osc.frequency.exponentialRampToValueAtTime(340, ahora + 0.025);
 
-    clickGain.gain.setValueAtTime(0.14, ahora);
-    clickGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.035);
+    clickGain.gain.setValueAtTime(0.08, ahora);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.028);
 
     osc.connect(clickGain);
     clickGain.connect(ctxAudio.destination);
 
     osc.start(ahora);
-    osc.stop(ahora + 0.038);
+    osc.stop(ahora + 0.03);
 }
 
 function actualizarBotonSfx() {
     if (!btnToggleSfx) return;
     btnToggleSfx.innerHTML = sfxActivos
-        ? '<i class="bi bi-volume-up-fill me-1"></i>Clics MC'
-        : '<i class="bi bi-volume-mute-fill me-1"></i>Sin clic';
+        ? '<i class="bi bi-volume-up-fill me-1"></i>Clics UI'
+        : '<i class="bi bi-volume-mute-fill me-1"></i>Silencio';
     btnToggleSfx.classList.toggle("btn-outline-warning", sfxActivos);
     btnToggleSfx.classList.toggle("btn-outline-secondary", !sfxActivos);
 }
 
-function actualizarBotonesPreset() {
-    if (btnAmbient1) btnAmbient1.classList.toggle("active", presetActual === "pradera");
-    if (btnAmbient2) btnAmbient2.classList.toggle("active", presetActual === "estrellas");
+function obtenerVolumenLluvia() {
+    const val = rangoVolumenAmbient ? Number(rangoVolumenAmbient.value) : 50;
+    return Math.max(0, Math.min(1, val / 100)) * 0.25;
 }
 
-function actualizarBotonPlayAmbient() {
+function actualizarBotonLluvia() {
     if (!btnToggleAmbient) return;
-    btnToggleAmbient.innerHTML = ambienteSonando
-        ? '<i class="bi bi-pause-fill me-1"></i> Pausar relax'
-        : '<i class="bi bi-play-fill me-1"></i> Reproducir relax';
+    btnToggleAmbient.innerHTML = lluviaActiva
+        ? '<i class="bi bi-pause-fill me-1"></i> Pausar lluvia'
+        : '<i class="bi bi-play-fill me-1"></i> Activar lluvia suave';
 }
 
-function obtenerVolumenNormalizado() {
-    const val = rangoVolumenAmbient ? Number(rangoVolumenAmbient.value) : 65;
-    return Math.max(0, Math.min(1, val / 100)) * 0.34;
-}
+function iniciarLluviaSuave() {
+    const ctxAudio = asegurarAudioContext();
+    if (!ctxAudio) return;
 
-function dispararVozRelax(frecuencia, duracion, amplitud, tipo = "sine", retraso = 0) {
-    if (!audioCtx || !filtroCalido || !ambienteSonando) return;
+    detenerLluviaSuave(false);
 
-    const inicio = audioCtx.currentTime + retraso;
-    const osc = audioCtx.createOscillator();
-    const env = audioCtx.createGain();
+    // Generar buffer de 4 segundos de ruido marrón (sonido cálido tipo lluvia constante)
+    const bufferSize = ctxAudio.sampleRate * 4;
+    const buffer = ctxAudio.createBuffer(1, bufferSize, ctxAudio.sampleRate);
+    const data = buffer.getChannelData(0);
 
-    osc.type = tipo;
-    osc.frequency.setValueAtTime(frecuencia, inicio);
-
-    // Ataque suave y caída larga para sensación relajante de piano/pad
-    env.gain.setValueAtTime(0.0001, inicio);
-    env.gain.linearRampToValueAtTime(amplitud, inicio + 0.45);
-    env.gain.exponentialRampToValueAtTime(0.0001, inicio + duracion);
-
-    osc.connect(env);
-    env.connect(filtroCalido);
-
-    osc.start(inicio);
-    osc.stop(inicio + duracion + 0.05);
-}
-
-function ejecutarPasoRelax() {
-    if (!ambienteSonando) return;
-    const secuencia = RELAX_PRESETS[presetActual] || RELAX_PRESETS.pradera;
-    const paso = secuencia[indicePaso % secuencia.length];
-
-    // Acorde cálido y pausado
-    paso.acordes.forEach((freq, idx) => {
-        const amp = idx === 0 ? 0.38 : 0.24;
-        dispararVozRelax(freq, 4.4, amp, "sine", idx * 0.14);
-    });
-
-    // Nota melódica suave ligeramente desplazada para dar aire de melodía
-    if (paso.melodia) {
-        dispararVozRelax(paso.melodia, 3.6, 0.28, "triangle", 0.95);
+    let lastOut = 0.0;
+    for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + (0.02 * white)) / 1.02;
+        lastOut = data[i];
+        data[i] *= 2.8;
     }
 
-    indicePaso++;
-    clearTimeout(timerPaso);
-    timerPaso = setTimeout(ejecutarPasoRelax, paso.pausaMs);
+    rainSource = ctxAudio.createBufferSource();
+    rainSource.buffer = buffer;
+    rainSource.loop = true;
+
+    const filtroLluvia = ctxAudio.createBiquadFilter();
+    filtroLluvia.type = "lowpass";
+    filtroLluvia.frequency.setValueAtTime(650, ctxAudio.currentTime);
+
+    rainGain = ctxAudio.createGain();
+    rainGain.gain.setValueAtTime(0.0001, ctxAudio.currentTime);
+    rainGain.gain.linearRampToValueAtTime(obtenerVolumenLluvia(), ctxAudio.currentTime + 0.8);
+
+    rainSource.connect(filtroLluvia);
+    filtroLluvia.connect(rainGain);
+    rainGain.connect(ctxAudio.destination);
+
+    rainSource.start();
+    lluviaActiva = true;
+    actualizarBotonLluvia();
 }
 
-function iniciarAmbiente() {
-    const ctxAudio = asegurarAudioContext();
-    if (!ctxAudio || !masterGain) return;
-
-    masterGain.gain.setTargetAtTime(obtenerVolumenNormalizado(), ctxAudio.currentTime, 0.08);
-    ambienteSonando = true;
-    actualizarBotonesPreset();
-    actualizarBotonPlayAmbient();
-
-    clearTimeout(timerPaso);
-    ejecutarPasoRelax();
+function detenerLluviaSuave(actualizarUI = true) {
+    if (rainSource) {
+        try {
+            rainSource.stop();
+            rainSource.disconnect();
+        } catch {
+            // Ignorar si ya estaba detenido
+        }
+        rainSource = null;
+    }
+    lluviaActiva = false;
+    if (actualizarUI) {
+        actualizarBotonLluvia();
+    }
 }
 
-function detenerAmbiente() {
-    ambienteSonando = false;
-    clearTimeout(timerPaso);
-    actualizarBotonPlayAmbient();
-}
-
-// Sonido de clic Minecraft en botones y enlaces
 document.addEventListener("click", (event) => {
     const disparador = event.target.closest("button, .nav-link, .navbar-brand");
     if (!disparador || disparador.id === "btn-toggle-sfx") return;
-    reproducirClickMinecraft();
+    reproducirClickSutil();
 });
 
 if (btnToggleSfx) {
@@ -235,33 +169,17 @@ if (btnToggleSfx) {
         localStorage.setItem(SFX_STORAGE_KEY, String(sfxActivos));
         actualizarBotonSfx();
         if (sfxActivos) {
-            reproducirClickMinecraft();
+            reproducirClickSutil();
         }
-    });
-}
-
-if (btnAmbient1) {
-    btnAmbient1.addEventListener("click", () => {
-        presetActual = "pradera";
-        indicePaso = 0;
-        iniciarAmbiente();
-    });
-}
-
-if (btnAmbient2) {
-    btnAmbient2.addEventListener("click", () => {
-        presetActual = "estrellas";
-        indicePaso = 0;
-        iniciarAmbiente();
     });
 }
 
 if (btnToggleAmbient) {
     btnToggleAmbient.addEventListener("click", () => {
-        if (ambienteSonando) {
-            detenerAmbiente();
+        if (lluviaActiva) {
+            detenerLluviaSuave();
         } else {
-            iniciarAmbiente();
+            iniciarLluviaSuave();
         }
     });
 }
@@ -271,13 +189,13 @@ if (rangoVolumenAmbient) {
         if (valorVolumenAmbient) {
             valorVolumenAmbient.textContent = `${rangoVolumenAmbient.value}%`;
         }
-        if (masterGain && audioCtx) {
-            masterGain.gain.setTargetAtTime(obtenerVolumenNormalizado(), audioCtx.currentTime, 0.05);
+        if (rainGain && audioCtx) {
+            rainGain.gain.setTargetAtTime(obtenerVolumenLluvia(), audioCtx.currentTime, 0.08);
         }
     });
 }
 
-// ===== Spotify Embed ===== //
+// ===== Spotify Embed & Presets de Relajación ===== //
 function mostrarToast(texto, tipo = "warning") {
     if (!toastElemento || !toastMensaje || typeof bootstrap === "undefined") return;
 
@@ -308,29 +226,52 @@ function convertirAEmbedSpotify(urlTexto) {
     }
 }
 
+function marcarPresetActivo(embedUrl) {
+    botonesPresetSpotify.forEach((btn) => {
+        const presetEmbed = convertirAEmbedSpotify(btn.dataset.spotifyUrl);
+        btn.classList.toggle("active", presetEmbed === embedUrl);
+    });
+}
+
+function cargarEnSpotify(urlTexto, mensajeExito) {
+    if (!spotifyIframe) return false;
+    const embedUrl = convertirAEmbedSpotify(urlTexto);
+    if (!embedUrl) return false;
+
+    spotifyIframe.src = embedUrl;
+    localStorage.setItem(SPOTIFY_STORAGE_KEY, embedUrl);
+    marcarPresetActivo(embedUrl);
+    if (mensajeExito) {
+        mostrarToast(mensajeExito, "success");
+    }
+    return true;
+}
+
 function inicializarSpotify() {
     if (!spotifyIframe) return;
     const guardado = localStorage.getItem(SPOTIFY_STORAGE_KEY);
-    if (guardado) {
-        spotifyIframe.src = guardado;
-    }
+    const urlInicial = guardado || SPOTIFY_DEFAULT_EMBED;
+    spotifyIframe.src = urlInicial;
+    marcarPresetActivo(urlInicial);
 }
+
+botonesPresetSpotify.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        cargarEnSpotify(btn.dataset.spotifyUrl, `Cargada playlist: ${btn.textContent.trim()}`);
+    });
+});
 
 if (formSpotify) {
     formSpotify.addEventListener("submit", (event) => {
         event.preventDefault();
-        if (!inputSpotifyUrl || !spotifyIframe) return;
+        if (!inputSpotifyUrl) return;
 
-        const embedUrl = convertirAEmbedSpotify(inputSpotifyUrl.value);
-        if (!embedUrl) {
+        const ok = cargarEnSpotify(inputSpotifyUrl.value, "Playlist de Spotify cargada.");
+        if (!ok) {
             mostrarToast("Pega un enlace válido de Spotify (playlist, álbum o canción).", "danger");
             return;
         }
-
-        spotifyIframe.src = embedUrl;
-        localStorage.setItem(SPOTIFY_STORAGE_KEY, embedUrl);
         inputSpotifyUrl.value = "";
-        mostrarToast("Playlist de Spotify cargada.", "success");
     });
 }
 
@@ -339,7 +280,8 @@ if (btnSpotifyReset) {
         if (!spotifyIframe) return;
         spotifyIframe.src = SPOTIFY_DEFAULT_EMBED;
         localStorage.removeItem(SPOTIFY_STORAGE_KEY);
-        mostrarToast("Restaurada la playlist por defecto.", "warning");
+        marcarPresetActivo(SPOTIFY_DEFAULT_EMBED);
+        mostrarToast("Restaurada playlist Piano Paz.", "warning");
     });
 }
 
@@ -770,8 +712,7 @@ if (btnReiniciar) {
 // Arranque inicial cargando desde la API
 (async () => {
     actualizarBotonSfx();
-    actualizarBotonesPreset();
-    actualizarBotonPlayAmbient();
+    actualizarBotonLluvia();
     inicializarSpotify();
     await taskManager.load();
     taskManager.render(filtroActual, "");
