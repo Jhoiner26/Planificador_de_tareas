@@ -1,4 +1,4 @@
-// ===== Lógica Principal + Minijuego Dino · Jhoinercraft ===== //
+// ===== Lógica Principal + Spotify + Minijuego Dino · Jhoinercraft ===== //
 
 const taskManager = new TaskManager();
 
@@ -18,6 +18,15 @@ const menuLinks = document.querySelectorAll(".nav-link[data-menu-item]");
 const toastElemento = document.querySelector("#toast-notificacion");
 const toastMensaje = document.querySelector("#toast-mensaje");
 
+// Elementos del widget de Spotify
+const formSpotify = document.querySelector("#form-spotify");
+const inputSpotifyUrl = document.querySelector("#input-spotify-url");
+const spotifyIframe = document.querySelector("#spotify-iframe");
+const btnSpotifyDefault = document.querySelector("#btn-spotify-default");
+
+const SPOTIFY_STORAGE_KEY = "jhoinercraft_spotify_embed_url";
+const SPOTIFY_DEFAULT_EMBED = "https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0";
+
 let filtroActual = "todas";
 let menuActual = "inicio";
 
@@ -30,6 +39,60 @@ function mostrarToast(texto, tipo = "warning") {
 
     const instanciaToast = bootstrap.Toast.getOrCreateInstance(toastElemento, { delay: 2800 });
     instanciaToast.show();
+}
+
+function convertirAEmbedSpotify(urlTexto) {
+    try {
+        const parsed = new URL(urlTexto.trim());
+        if (parsed.hostname !== "open.spotify.com") return null;
+
+        const segmentos = parsed.pathname.split("/").filter(Boolean);
+        const tiposPermitidos = new Set(["playlist", "album", "track", "episode", "show"]);
+        const indiceTipo = segmentos.findIndex((seg) => tiposPermitidos.has(seg));
+
+        if (indiceTipo === -1 || !segmentos[indiceTipo + 1]) return null;
+
+        const tipo = segmentos[indiceTipo];
+        const id = segmentos[indiceTipo + 1];
+        return `https://open.spotify.com/embed/${tipo}/${encodeURIComponent(id)}?utm_source=generator&theme=0`;
+    } catch {
+        return null;
+    }
+}
+
+function inicializarSpotify() {
+    if (!spotifyIframe) return;
+    const guardado = localStorage.getItem(SPOTIFY_STORAGE_KEY);
+    if (guardado) {
+        spotifyIframe.src = guardado;
+    }
+}
+
+if (formSpotify) {
+    formSpotify.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!inputSpotifyUrl || !spotifyIframe) return;
+
+        const embedUrl = convertirAEmbedSpotify(inputSpotifyUrl.value);
+        if (!embedUrl) {
+            mostrarToast("Pega un enlace válido de Spotify (playlist, álbum o canción).", "danger");
+            return;
+        }
+
+        spotifyIframe.src = embedUrl;
+        localStorage.setItem(SPOTIFY_STORAGE_KEY, embedUrl);
+        inputSpotifyUrl.value = "";
+        mostrarToast("Playlist de Spotify conectada.", "success");
+    });
+}
+
+if (btnSpotifyDefault) {
+    btnSpotifyDefault.addEventListener("click", () => {
+        if (!spotifyIframe) return;
+        spotifyIframe.src = SPOTIFY_DEFAULT_EMBED;
+        localStorage.removeItem(SPOTIFY_STORAGE_KEY);
+        mostrarToast("Restaurada la música tranquila por defecto.", "warning");
+    });
 }
 
 function actualizarVista(filtro, menuItem) {
@@ -453,6 +516,7 @@ if (btnReiniciar) {
 
 // Arranque inicial cargando desde la API
 (async () => {
+    inicializarSpotify();
     await taskManager.load();
     taskManager.render(filtroActual, "");
     dibujarPantallaEspera();

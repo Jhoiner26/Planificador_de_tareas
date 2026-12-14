@@ -50,8 +50,8 @@
     <main id="inicio" class="container-fluid py-4 px-3 px-lg-4">
         <div class="row g-4 align-items-start">
 
-            <!-- Columna 1: Menú Lateral -->
-            <aside class="col-lg-3">
+            <!-- Columna 1: Menú Lateral + Spotify -->
+            <aside class="col-lg-3 d-flex flex-column gap-4">
                 <div class="card-glass p-3 p-xl-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
                         <h2 class="mc-font text-uppercase text-warning mb-0 fs-4">Menú Principal</h2>
@@ -84,6 +84,41 @@
                             </a>
                         </li>
                     </ul>
+                </div>
+
+                <!-- Widget de Spotify -->
+                <div class="card-glass p-3 p-xl-4">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h2 class="mc-font text-uppercase text-warning mb-0 fs-4">
+                            <i class="bi bi-spotify text-success me-1"></i> Ambiente Spotify
+                        </h2>
+                        <button type="button" id="btn-spotify-default" class="btn btn-outline-light btn-sm py-0 px-2" title="Restaurar playlist tranquila por defecto">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </button>
+                    </div>
+                    <p class="small text-white-50 mb-3">Conecta tu playlist, álbum o canción de Spotify para concentrarte.</p>
+
+                    <form id="form-spotify" class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <input type="url" id="input-spotify-url" class="form-control mc-input" placeholder="Pega enlace de Spotify..." aria-label="Enlace de Spotify">
+                            <button type="submit" class="btn btn-mc px-2" title="Cargar enlace de Spotify">
+                                <i class="bi bi-check2"></i>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="spotify-embed-wrapper rounded-3 overflow-hidden">
+                        <iframe
+                            id="spotify-iframe"
+                            title="Reproductor de Spotify"
+                            src="https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0"
+                            width="100%"
+                            height="152"
+                            frameborder="0"
+                            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                            loading="lazy">
+                        </iframe>
+                    </div>
                 </div>
             </aside>
 
@@ -212,8 +247,8 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-    <script src="js/taskManager.js?v=pro-1"></script>
-    <script src="js/index.js?v=pro-1"></script>
+    <script src="js/taskManager.js?v=pro-2"></script>
+    <script src="js/index.js?v=pro-2"></script>
 </body>
 
 </html>
