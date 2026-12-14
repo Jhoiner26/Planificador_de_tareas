@@ -1,4 +1,4 @@
-// ===== Lógica Principal + Ambiente + Spotify + Minijuego Dino · Jhoinercraft ===== //
+// ===== Lógica Principal + Sonidos MC + Ambiente + Spotify + Dino · Jhoinercraft ===== //
 
 const taskManager = new TaskManager();
 
@@ -22,6 +22,7 @@ const toastMensaje = document.querySelector("#toast-mensaje");
 const btnAmbient1 = document.querySelector("#btn-ambient-1");
 const btnAmbient2 = document.querySelector("#btn-ambient-2");
 const btnToggleAmbient = document.querySelector("#btn-toggle-ambient");
+const btnToggleSfx = document.querySelector("#btn-toggle-sfx");
 const rangoVolumenAmbient = document.querySelector("#rango-volumen-ambient");
 const valorVolumenAmbient = document.querySelector("#valor-volumen-ambient");
 
@@ -31,15 +32,30 @@ const spotifyIframe = document.querySelector("#spotify-iframe");
 const btnSpotifyReset = document.querySelector("#btn-spotify-reset");
 
 const SPOTIFY_STORAGE_KEY = "jhoinercraft_spotify_embed_url";
+const SFX_STORAGE_KEY = "jhoinercraft_sfx_enabled";
 const SPOTIFY_DEFAULT_EMBED = "https://open.spotify.com/embed/playlist/37i9dQZF1DX4sWSpwq3LiO?utm_source=generator&theme=0";
 
 let filtroActual = "todas";
 let menuActual = "inicio";
 
-// ===== Reproductor ambiente tranquilo estilo Minecraft (Web Audio API) ===== //
+// ===== Motor de Audio: Clic estilo Minecraft + Piano Ambiente (Web Audio API) ===== //
 const AMBIENT_PRESETS = {
-    calma: [261.63, 329.63, 392.0, 493.88, 523.25, 392.0, 329.63, 293.66], // C4, E4, G4, B4, C5...
-    noche: [220.0, 261.63, 329.63, 392.0, 440.0, 329.63, 293.66, 246.94]   // A3, C4, E4, G4, A4...
+    calma: [
+        [261.63, 392.0], // C4 + G4
+        [329.63, 493.88], // E4 + B4
+        [392.0, 587.33], // G4 + D5
+        [329.63, 523.25], // E4 + C5
+        [293.66, 440.0], // D4 + A4
+        [246.94, 392.0]  // B3 + G4
+    ],
+    noche: [
+        [220.0, 329.63], // A3 + E4
+        [261.63, 392.0], // C4 + G4
+        [293.66, 440.0], // D4 + A4
+        [246.94, 392.0], // B3 + G4
+        [196.0, 329.63], // G3 + E4
+        [220.0, 392.0]   // A3 + G4
+    ]
 };
 
 let presetActual = "calma";
@@ -48,6 +64,58 @@ let gainNode = null;
 let timerNota = null;
 let indiceNota = 0;
 let ambienteSonando = false;
+let sfxActivos = localStorage.getItem(SFX_STORAGE_KEY) !== "false";
+
+function asegurarAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+
+    if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = obtenerVolumenNormalizado();
+        gainNode.connect(audioCtx.destination);
+    }
+
+    if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+    }
+
+    return audioCtx;
+}
+
+function reproducirClickMinecraft() {
+    if (!sfxActivos) return;
+    const ctxAudio = asegurarAudioContext();
+    if (!ctxAudio) return;
+
+    const ahora = ctxAudio.currentTime;
+    const osc = ctxAudio.createOscillator();
+    const clickGain = ctxAudio.createGain();
+
+    // Sonido seco y agudo característico del clic de menú de Minecraft
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(1150, ahora);
+    osc.frequency.exponentialRampToValueAtTime(520, ahora + 0.032);
+
+    clickGain.gain.setValueAtTime(0.14, ahora);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.035);
+
+    osc.connect(clickGain);
+    clickGain.connect(ctxAudio.destination);
+
+    osc.start(ahora);
+    osc.stop(ahora + 0.038);
+}
+
+function actualizarBotonSfx() {
+    if (!btnToggleSfx) return;
+    btnToggleSfx.innerHTML = sfxActivos
+        ? '<i class="bi bi-volume-up-fill me-1"></i>Clics MC'
+        : '<i class="bi bi-volume-mute-fill me-1"></i>Sin clic';
+    btnToggleSfx.classList.toggle("btn-outline-warning", sfxActivos);
+    btnToggleSfx.classList.toggle("btn-outline-secondary", !sfxActivos);
+}
 
 function actualizarBotonesPreset() {
     if (btnAmbient1) btnAmbient1.classList.toggle("active", presetActual === "calma");
@@ -62,60 +130,53 @@ function actualizarBotonPlayAmbient() {
 }
 
 function obtenerVolumenNormalizado() {
-    const val = rangoVolumenAmbient ? Number(rangoVolumenAmbient.value) : 35;
-    return Math.max(0, Math.min(1, val / 100)) * 0.16;
+    const val = rangoVolumenAmbient ? Number(rangoVolumenAmbient.value) : 65;
+    return Math.max(0, Math.min(1, val / 100)) * 0.28;
 }
 
-function reproducirNotaSuave(frecuencia) {
+function reproducirAcordeSuave(frecuencias) {
     if (!audioCtx || !gainNode || !ambienteSonando) return;
 
     const ahora = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const notaGain = audioCtx.createGain();
+    frecuencias.forEach((frecuencia, idx) => {
+        const osc = audioCtx.createOscillator();
+        const notaGain = audioCtx.createGain();
 
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(frecuencia, ahora);
+        osc.type = idx === 0 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(frecuencia, ahora);
 
-    notaGain.gain.setValueAtTime(0.0001, ahora);
-    notaGain.gain.linearRampToValueAtTime(1, ahora + 0.35);
-    notaGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 2.6);
+        const nivel = idx === 0 ? 0.65 : 0.45;
+        notaGain.gain.setValueAtTime(0.0001, ahora);
+        notaGain.gain.linearRampToValueAtTime(nivel, ahora + 0.18);
+        notaGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 2.5);
 
-    osc.connect(notaGain);
-    notaGain.connect(gainNode);
+        osc.connect(notaGain);
+        notaGain.connect(gainNode);
 
-    osc.start(ahora);
-    osc.stop(ahora + 2.7);
+        osc.start(ahora);
+        osc.stop(ahora + 2.6);
+    });
 }
 
 function iniciarAmbiente() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
+    const ctxAudio = asegurarAudioContext();
+    if (!ctxAudio || !gainNode) return;
 
-    if (!audioCtx) {
-        audioCtx = new AudioContextClass();
-        gainNode = audioCtx.createGain();
-        gainNode.gain.value = obtenerVolumenNormalizado();
-        gainNode.connect(audioCtx.destination);
-    }
-
-    if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-    }
-
-    gainNode.gain.setTargetAtTime(obtenerVolumenNormalizado(), audioCtx.currentTime, 0.08);
+    gainNode.gain.setTargetAtTime(obtenerVolumenNormalizado(), ctxAudio.currentTime, 0.06);
     ambienteSonando = true;
+    actualizarBotonesPreset();
     actualizarBotonPlayAmbient();
 
     clearInterval(timerNota);
-    const notas = AMBIENT_PRESETS[presetActual] || AMBIENT_PRESETS.calma;
-    reproducirNotaSuave(notas[indiceNota % notas.length]);
+    const secuencia = AMBIENT_PRESETS[presetActual] || AMBIENT_PRESETS.calma;
+    reproducirAcordeSuave(secuencia[indiceNota % secuencia.length]);
     indiceNota++;
 
     timerNota = setInterval(() => {
         const escala = AMBIENT_PRESETS[presetActual] || AMBIENT_PRESETS.calma;
-        reproducirNotaSuave(escala[indiceNota % escala.length]);
+        reproducirAcordeSuave(escala[indiceNota % escala.length]);
         indiceNota++;
-    }, 2200);
+    }, 2100);
 }
 
 function detenerAmbiente() {
@@ -124,12 +185,29 @@ function detenerAmbiente() {
     actualizarBotonPlayAmbient();
 }
 
+// Sonido de clic Minecraft en todos los botones y enlaces de navegación
+document.addEventListener("click", (event) => {
+    const disparador = event.target.closest("button, .nav-link, .navbar-brand");
+    if (!disparador || disparador.id === "btn-toggle-sfx") return;
+    reproducirClickMinecraft();
+});
+
+if (btnToggleSfx) {
+    btnToggleSfx.addEventListener("click", () => {
+        sfxActivos = !sfxActivos;
+        localStorage.setItem(SFX_STORAGE_KEY, String(sfxActivos));
+        actualizarBotonSfx();
+        if (sfxActivos) {
+            reproducirClickMinecraft();
+        }
+    });
+}
+
 if (btnAmbient1) {
     btnAmbient1.addEventListener("click", () => {
         presetActual = "calma";
         indiceNota = 0;
-        actualizarBotonesPreset();
-        if (ambienteSonando) iniciarAmbiente();
+        iniciarAmbiente();
     });
 }
 
@@ -137,8 +215,7 @@ if (btnAmbient2) {
     btnAmbient2.addEventListener("click", () => {
         presetActual = "noche";
         indiceNota = 0;
-        actualizarBotonesPreset();
-        if (ambienteSonando) iniciarAmbiente();
+        iniciarAmbiente();
     });
 }
 
@@ -216,7 +293,7 @@ if (formSpotify) {
         spotifyIframe.src = embedUrl;
         localStorage.setItem(SPOTIFY_STORAGE_KEY, embedUrl);
         inputSpotifyUrl.value = "";
-        mostrarToast("Playlist de Spotify conectada.", "success");
+        mostrarToast("Playlist de Spotify cargada.", "success");
     });
 }
 
@@ -655,6 +732,7 @@ if (btnReiniciar) {
 
 // Arranque inicial cargando desde la API
 (async () => {
+    actualizarBotonSfx();
     actualizarBotonesPreset();
     actualizarBotonPlayAmbient();
     inicializarSpotify();
