@@ -1,4 +1,4 @@
-// ===== Lógica Principal + Sonidos MC + Ambiente + Spotify + Dino · Jhoinercraft ===== //
+// ===== Lógica Principal + Relax Minecraft + Clics MC + Spotify + Dino · Jhoinercraft ===== //
 
 const taskManager = new TaskManager();
 
@@ -18,7 +18,7 @@ const menuLinks = document.querySelectorAll(".nav-link[data-menu-item]");
 const toastElemento = document.querySelector("#toast-notificacion");
 const toastMensaje = document.querySelector("#toast-mensaje");
 
-// Elementos del panel lateral: Música predeterminada + Spotify
+// Elementos del panel lateral: Relax Minecraft + Spotify
 const btnAmbient1 = document.querySelector("#btn-ambient-1");
 const btnAmbient2 = document.querySelector("#btn-ambient-2");
 const btnToggleAmbient = document.querySelector("#btn-toggle-ambient");
@@ -38,31 +38,37 @@ const SPOTIFY_DEFAULT_EMBED = "https://open.spotify.com/embed/playlist/37i9dQZF1
 let filtroActual = "todas";
 let menuActual = "inicio";
 
-// ===== Motor de Audio: Clic estilo Minecraft + Piano Ambiente (Web Audio API) ===== //
-const AMBIENT_PRESETS = {
-    calma: [
-        [261.63, 392.0], // C4 + G4
-        [329.63, 493.88], // E4 + B4
-        [392.0, 587.33], // G4 + D5
-        [329.63, 523.25], // E4 + C5
-        [293.66, 440.0], // D4 + A4
-        [246.94, 392.0]  // B3 + G4
+// ===== Motor de Audio: Relax tipo Minecraft (con filtro cálido + eco) y Clic MC ===== //
+// Cada paso incluye: { acordes: [frecuencias], melodia: frecuencia | null, pausaMs: duración hasta el siguiente paso }
+const RELAX_PRESETS = {
+    pradera: [
+        // Inspirado en la calma abierta de "Sweden" (Fmaj7 -> C/E -> Dm7 -> Bbmaj7 -> C)
+        { acordes: [174.61, 261.63, 329.63], melodia: 523.25, pausaMs: 3400 },
+        { acordes: [164.81, 261.63, 392.0], melodia: 493.88, pausaMs: 3600 },
+        { acordes: [146.83, 220.0, 261.63], melodia: 440.0, pausaMs: 3500 },
+        { acordes: [233.08, 293.66, 349.23], melodia: 392.0, pausaMs: 3800 },
+        { acordes: [130.81, 261.63, 329.63], melodia: null, pausaMs: 2800 },
+        { acordes: [174.61, 261.63, 349.23], melodia: 587.33, pausaMs: 3600 },
+        { acordes: [164.81, 246.94, 392.0], melodia: 523.25, pausaMs: 3900 }
     ],
-    noche: [
-        [220.0, 329.63], // A3 + E4
-        [261.63, 392.0], // C4 + G4
-        [293.66, 440.0], // D4 + A4
-        [246.94, 392.0], // B3 + G4
-        [196.0, 329.63], // G3 + E4
-        [220.0, 392.0]   // A3 + G4
+    estrellas: [
+        // Inspirado en la atmósfera flotante de "Subwoofer Lullaby" (Cmaj7 -> Am7 -> Fmaj7 -> G6)
+        { acordes: [130.81, 246.94, 293.66], melodia: 392.0, pausaMs: 3700 },
+        { acordes: [110.0, 196.0, 261.63], melodia: 329.63, pausaMs: 3500 },
+        { acordes: [174.61, 261.63, 329.63], melodia: null, pausaMs: 2900 },
+        { acordes: [196.0, 293.66, 329.63], melodia: 440.0, pausaMs: 3600 },
+        { acordes: [130.81, 196.0, 246.94], melodia: 392.0, pausaMs: 4000 }
     ]
 };
 
-let presetActual = "calma";
+let presetActual = "pradera";
 let audioCtx = null;
-let gainNode = null;
-let timerNota = null;
-let indiceNota = 0;
+let masterGain = null;
+let filtroCalido = null;
+let delayNode = null;
+let delayFeedback = null;
+let timerPaso = null;
+let indicePaso = 0;
 let ambienteSonando = false;
 let sfxActivos = localStorage.getItem(SFX_STORAGE_KEY) !== "false";
 
@@ -72,9 +78,30 @@ function asegurarAudioContext() {
 
     if (!audioCtx) {
         audioCtx = new AudioContextClass();
-        gainNode = audioCtx.createGain();
-        gainNode.gain.value = obtenerVolumenNormalizado();
-        gainNode.connect(audioCtx.destination);
+
+        // Filtro pasa-bajos cálido para evitar brillos duros
+        filtroCalido = audioCtx.createBiquadFilter();
+        filtroCalido.type = "lowpass";
+        filtroCalido.frequency.setValueAtTime(1150, audioCtx.currentTime);
+        filtroCalido.Q.setValueAtTime(0.7, audioCtx.currentTime);
+
+        // Eco / espacio ambiental suave estilo campo abierto
+        delayNode = audioCtx.createDelay(2.0);
+        delayNode.delayTime.setValueAtTime(0.42, audioCtx.currentTime);
+
+        delayFeedback = audioCtx.createGain();
+        delayFeedback.gain.setValueAtTime(0.26, audioCtx.currentTime);
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(obtenerVolumenNormalizado(), audioCtx.currentTime);
+
+        filtroCalido.connect(masterGain);
+        filtroCalido.connect(delayNode);
+        delayNode.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayFeedback.connect(masterGain);
+
+        masterGain.connect(audioCtx.destination);
     }
 
     if (audioCtx.state === "suspended") {
@@ -93,10 +120,9 @@ function reproducirClickMinecraft() {
     const osc = ctxAudio.createOscillator();
     const clickGain = ctxAudio.createGain();
 
-    // Sonido seco y agudo característico del clic de menú de Minecraft
     osc.type = "triangle";
-    osc.frequency.setValueAtTime(1150, ahora);
-    osc.frequency.exponentialRampToValueAtTime(520, ahora + 0.032);
+    osc.frequency.setValueAtTime(1120, ahora);
+    osc.frequency.exponentialRampToValueAtTime(510, ahora + 0.032);
 
     clickGain.gain.setValueAtTime(0.14, ahora);
     clickGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.035);
@@ -118,74 +144,85 @@ function actualizarBotonSfx() {
 }
 
 function actualizarBotonesPreset() {
-    if (btnAmbient1) btnAmbient1.classList.toggle("active", presetActual === "calma");
-    if (btnAmbient2) btnAmbient2.classList.toggle("active", presetActual === "noche");
+    if (btnAmbient1) btnAmbient1.classList.toggle("active", presetActual === "pradera");
+    if (btnAmbient2) btnAmbient2.classList.toggle("active", presetActual === "estrellas");
 }
 
 function actualizarBotonPlayAmbient() {
     if (!btnToggleAmbient) return;
     btnToggleAmbient.innerHTML = ambienteSonando
-        ? '<i class="bi bi-pause-fill me-1"></i> Pausar ambiente'
-        : '<i class="bi bi-play-fill me-1"></i> Reproducir ambiente';
+        ? '<i class="bi bi-pause-fill me-1"></i> Pausar relax'
+        : '<i class="bi bi-play-fill me-1"></i> Reproducir relax';
 }
 
 function obtenerVolumenNormalizado() {
     const val = rangoVolumenAmbient ? Number(rangoVolumenAmbient.value) : 65;
-    return Math.max(0, Math.min(1, val / 100)) * 0.28;
+    return Math.max(0, Math.min(1, val / 100)) * 0.34;
 }
 
-function reproducirAcordeSuave(frecuencias) {
-    if (!audioCtx || !gainNode || !ambienteSonando) return;
+function dispararVozRelax(frecuencia, duracion, amplitud, tipo = "sine", retraso = 0) {
+    if (!audioCtx || !filtroCalido || !ambienteSonando) return;
 
-    const ahora = audioCtx.currentTime;
-    frecuencias.forEach((frecuencia, idx) => {
-        const osc = audioCtx.createOscillator();
-        const notaGain = audioCtx.createGain();
+    const inicio = audioCtx.currentTime + retraso;
+    const osc = audioCtx.createOscillator();
+    const env = audioCtx.createGain();
 
-        osc.type = idx === 0 ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(frecuencia, ahora);
+    osc.type = tipo;
+    osc.frequency.setValueAtTime(frecuencia, inicio);
 
-        const nivel = idx === 0 ? 0.65 : 0.45;
-        notaGain.gain.setValueAtTime(0.0001, ahora);
-        notaGain.gain.linearRampToValueAtTime(nivel, ahora + 0.18);
-        notaGain.gain.exponentialRampToValueAtTime(0.0001, ahora + 2.5);
+    // Ataque suave y caída larga para sensación relajante de piano/pad
+    env.gain.setValueAtTime(0.0001, inicio);
+    env.gain.linearRampToValueAtTime(amplitud, inicio + 0.45);
+    env.gain.exponentialRampToValueAtTime(0.0001, inicio + duracion);
 
-        osc.connect(notaGain);
-        notaGain.connect(gainNode);
+    osc.connect(env);
+    env.connect(filtroCalido);
 
-        osc.start(ahora);
-        osc.stop(ahora + 2.6);
+    osc.start(inicio);
+    osc.stop(inicio + duracion + 0.05);
+}
+
+function ejecutarPasoRelax() {
+    if (!ambienteSonando) return;
+    const secuencia = RELAX_PRESETS[presetActual] || RELAX_PRESETS.pradera;
+    const paso = secuencia[indicePaso % secuencia.length];
+
+    // Acorde cálido y pausado
+    paso.acordes.forEach((freq, idx) => {
+        const amp = idx === 0 ? 0.38 : 0.24;
+        dispararVozRelax(freq, 4.4, amp, "sine", idx * 0.14);
     });
+
+    // Nota melódica suave ligeramente desplazada para dar aire de melodía
+    if (paso.melodia) {
+        dispararVozRelax(paso.melodia, 3.6, 0.28, "triangle", 0.95);
+    }
+
+    indicePaso++;
+    clearTimeout(timerPaso);
+    timerPaso = setTimeout(ejecutarPasoRelax, paso.pausaMs);
 }
 
 function iniciarAmbiente() {
     const ctxAudio = asegurarAudioContext();
-    if (!ctxAudio || !gainNode) return;
+    if (!ctxAudio || !masterGain) return;
 
-    gainNode.gain.setTargetAtTime(obtenerVolumenNormalizado(), ctxAudio.currentTime, 0.06);
+    masterGain.gain.setTargetAtTime(obtenerVolumenNormalizado(), ctxAudio.currentTime, 0.08);
     ambienteSonando = true;
     actualizarBotonesPreset();
     actualizarBotonPlayAmbient();
 
-    clearInterval(timerNota);
-    const secuencia = AMBIENT_PRESETS[presetActual] || AMBIENT_PRESETS.calma;
-    reproducirAcordeSuave(secuencia[indiceNota % secuencia.length]);
-    indiceNota++;
-
-    timerNota = setInterval(() => {
-        const escala = AMBIENT_PRESETS[presetActual] || AMBIENT_PRESETS.calma;
-        reproducirAcordeSuave(escala[indiceNota % escala.length]);
-        indiceNota++;
-    }, 2100);
+    clearTimeout(timerPaso);
+    ejecutarPasoRelax();
 }
 
 function detenerAmbiente() {
     ambienteSonando = false;
-    clearInterval(timerNota);
+    clearTimeout(timerPaso);
     actualizarBotonPlayAmbient();
 }
 
-// Sonido de clic Minecraft en todos los botones y enlaces de navegación
+// Sonido de clic Minecraft en botones y enlaces
 document.addEventListener("click", (event) => {
     const disparador = event.target.closest("button, .nav-link, .navbar-brand");
     if (!disparador || disparador.id === "btn-toggle-sfx") return;
@@ -205,16 +242,16 @@ if (btnToggleSfx) {
 
 if (btnAmbient1) {
     btnAmbient1.addEventListener("click", () => {
-        presetActual = "calma";
-        indiceNota = 0;
+        presetActual = "pradera";
+        indicePaso = 0;
         iniciarAmbiente();
     });
 }
 
 if (btnAmbient2) {
     btnAmbient2.addEventListener("click", () => {
-        presetActual = "noche";
-        indiceNota = 0;
+        presetActual = "estrellas";
+        indicePaso = 0;
         iniciarAmbiente();
     });
 }
@@ -234,8 +271,8 @@ if (rangoVolumenAmbient) {
         if (valorVolumenAmbient) {
             valorVolumenAmbient.textContent = `${rangoVolumenAmbient.value}%`;
         }
-        if (gainNode && audioCtx) {
-            gainNode.gain.setTargetAtTime(obtenerVolumenNormalizado(), audioCtx.currentTime, 0.05);
+        if (masterGain && audioCtx) {
+            masterGain.gain.setTargetAtTime(obtenerVolumenNormalizado(), audioCtx.currentTime, 0.05);
         }
     });
 }
