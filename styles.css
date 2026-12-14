@@ -2,22 +2,27 @@
    Jhoinercraft · Estilos Visuales Mejorados y Paisaje
    ============================================================ */
 
+:root {
+    --mc-verde: #5c8e32;
+    --mc-verde-claro: #73b33f;
+    --mc-verde-oscuro: #3b5f1f;
+    --mc-dorado: #ffcc00;
+    --mc-panel: rgba(20, 22, 26, 0.9);
+    --mc-tarjeta: rgba(16, 18, 22, 0.94);
+    --mc-input-bg: rgba(12, 14, 18, 0.94);
+    --mc-borde: rgba(255, 255, 255, 0.14);
+    --mc-texto-suave: rgba(255, 255, 255, 0.72);
+    --mc-placeholder: rgba(226, 232, 240, 0.52);
+}
+
 .mc-font {
     font-family: 'VT323', monospace;
     letter-spacing: 1.5px;
 }
 
-:root {
-    --mc-verde: #5c8e32;
-    --mc-verde-oscuro: #3b5f1f;
-    --mc-dorado: #ffcc00;
-    --mc-panel: rgba(20, 22, 26, 0.88);
-    --mc-borde: rgba(255, 255, 255, 0.14);
-}
-
 body {
     background:
-        linear-gradient(180deg, rgba(10, 14, 18, 0.45) 0%, rgba(10, 14, 18, 0.65) 100%),
+        linear-gradient(180deg, rgba(10, 14, 18, 0.45) 0%, rgba(10, 14, 18, 0.68) 100%),
         url('imagenes/Minecraft-final.jpg') no-repeat center center fixed;
     background-size: cover;
     font-family: 'Poppins', sans-serif;
@@ -25,11 +30,35 @@ body {
     min-height: 100vh;
 }
 
-/* Navbar con efecto vidrio oscuro elegante */
+/* Barra superior */
 .navbar {
-    background: rgba(16, 18, 22, 0.9) !important;
-    backdrop-filter: blur(10px);
+    background: rgba(15, 17, 21, 0.92) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 3px solid var(--mc-verde);
+}
+
+.brand-icon-box {
+    width: 40px;
+    height: 40px;
+    background: rgba(255, 204, 0, 0.12);
+    border: 1px solid rgba(255, 204, 0, 0.35);
+}
+
+.search-group {
+    max-width: 280px;
+}
+
+.mc-input-addon {
+    background: var(--mc-input-bg);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
+}
+
+.search-group .mc-input {
+    border-left: 0 !important;
+    border-radius: 0 8px 8px 0;
 }
 
 .user-badge {
@@ -37,13 +66,14 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
-/* Tarjetas con estilo Glassmorphism y bordes definidos */
+/* Tarjetas principales con glassmorphism */
 .card-glass {
     background: var(--mc-panel);
     backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--mc-borde);
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
 }
 
 .game-panel {
@@ -51,37 +81,53 @@ body {
     margin-inline: auto;
 }
 
-/* Inputs oscuros modernos */
+/* Campos de formulario */
 .mc-input {
-    background: rgba(12, 14, 17, 0.92) !important;
+    background: var(--mc-input-bg) !important;
     border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    color: #fff !important;
+    color: #ffffff !important;
     border-radius: 8px;
-    padding: 0.55rem 0.85rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.9rem;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mc-input::placeholder {
+    color: var(--mc-placeholder);
+    opacity: 1;
 }
 
 .mc-input:focus {
     border-color: var(--mc-dorado) !important;
-    box-shadow: 0 0 0 0.2rem rgba(255, 204, 0, 0.2);
+    box-shadow: 0 0 0 0.2rem rgba(255, 204, 0, 0.2) !important;
+}
+
+.form-select.mc-input {
+    padding-right: 2rem;
 }
 
 /* Botones principales estilo juego */
 .btn-mc {
     background: linear-gradient(180deg, var(--mc-verde) 0%, var(--mc-verde-oscuro) 100%);
-    color: #fff;
-    border: 1px solid #73b33f;
+    color: #ffffff;
+    border: 1px solid var(--mc-verde-claro);
     border-radius: 8px;
     text-transform: uppercase;
     font-weight: 600;
-    box-shadow: 0 4px 10px rgba(92, 142, 50, 0.35);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    letter-spacing: 0.4px;
+    box-shadow: 0 4px 12px rgba(92, 142, 50, 0.35);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
 }
 
 .btn-mc:hover:not(:disabled) {
-    background: linear-gradient(180deg, #6db73d, var(--mc-verde));
-    color: #fff;
+    background: linear-gradient(180deg, #6bb63b 0%, var(--mc-verde) 100%);
+    color: #ffffff;
     transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(92, 142, 50, 0.5);
+    box-shadow: 0 6px 16px rgba(92, 142, 50, 0.5);
+}
+
+.btn-mc:active:not(:disabled) {
+    transform: translateY(0);
 }
 
 .btn-mc:disabled {
@@ -89,41 +135,62 @@ body {
     cursor: not-allowed;
 }
 
-/* Menú lateral con transiciones suaves */
-.nav-link {
-    color: #d5d7dc;
+/* Menú lateral */
+.nav-pills .nav-link {
+    color: #d6dae0;
     font-weight: 500;
-    transition: background-color 0.18s ease, color 0.18s ease, padding-left 0.18s ease;
+    font-size: 0.92rem;
+    border-radius: 10px;
+    padding: 0.6rem 0.85rem;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
-.nav-link:hover,
-.nav-link.active {
-    background: rgba(255, 204, 0, 0.15);
-    color: var(--mc-dorado);
-    padding-left: 1.15rem;
-}
-
-/* Filtros del libro de misiones */
-#filtros-misiones .btn.active {
-    background-color: var(--mc-verde);
+.nav-pills .nav-link:hover {
+    background: rgba(255, 255, 255, 0.07);
     color: #ffffff;
-    border-color: #73b33f;
+    transform: translateX(2px);
+}
+
+.nav-pills .nav-link.active {
+    background: rgba(255, 204, 0, 0.16);
+    color: var(--mc-dorado);
+    border: 1px solid rgba(255, 204, 0, 0.32);
     font-weight: 600;
 }
 
-/* Tarjeta individual de tarea mejorada */
+/* Filtros del Libro de Misiones */
+#filtros-misiones .btn {
+    color: #d6dae0;
+    font-size: 0.82rem;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+#filtros-misiones .btn:hover:not(.active) {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+#filtros-misiones .btn.active {
+    background-color: var(--mc-verde);
+    color: #ffffff;
+    border-color: var(--mc-verde-claro);
+    font-weight: 600;
+}
+
+/* Tarjetas de misiones */
 .tarea-card {
-    background: rgba(18, 20, 24, 0.94);
+    background: var(--mc-tarjeta);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-left: 5px solid var(--mc-verde);
     padding: 1rem 1.15rem;
-    border-radius: 10px;
-    transition: transform 0.18s ease, border-color 0.18s ease;
+    border-radius: 11px;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .tarea-card:hover {
     transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.26);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
 }
 
 .tarea-card.prioridad-alta {
@@ -131,12 +198,17 @@ body {
 }
 
 .tarea-card.prioridad-baja {
-    border-left-color: #3498db;
+    border-left-color: #38bdf8;
 }
 
 .tarea-card.tarea-completada {
     border-left-color: #2ecc71;
-    background: rgba(20, 34, 26, 0.92);
+    background: rgba(19, 34, 26, 0.94);
+}
+
+.tarea-card p {
+    color: var(--mc-texto-suave);
+    overflow-wrap: anywhere;
 }
 
 .titulo-completado {
@@ -144,7 +216,7 @@ body {
     color: #9ae6b4 !important;
 }
 
-/* Minijuego */
+/* Minijuego Dino Runner */
 .dino-container {
     overflow: hidden;
     background: linear-gradient(180deg, #172b39 0%, #375347 68%, #5b733c 100%);
@@ -165,41 +237,31 @@ canvas#dinoCanvas:focus-visible {
     outline-offset: -3px;
 }
 
-@media (max-width: 576px) {
+/* Ajustes móviles */
+@media (max-width: 767.98px) {
+    .search-group {
+        max-width: none;
+        flex: 1;
+    }
+}
+
+@media (max-width: 575.98px) {
     .navbar {
         padding-inline: 0.75rem !important;
-        padding-block: 0.65rem !important;
+        padding-block: 0.6rem !important;
     }
 
-    .navbar .container-fluid {
-        flex-wrap: wrap;
-        gap: 0.75rem;
-    }
-
-    .navbar-brand {
-        width: 100%;
-        justify-content: center;
-        margin: 0;
+    .brand-icon-box {
+        width: 34px;
+        height: 34px;
     }
 
     .navbar-brand .mc-font {
-        font-size: 1.75rem !important;
-    }
-
-    .navbar .container-fluid > .d-flex {
-        width: 100%;
-        gap: 0.5rem !important;
-    }
-
-    .navbar .mc-input {
-        flex: 1;
-        min-width: 0;
-        max-width: none;
+        font-size: 1.7rem !important;
     }
 
     .user-badge {
-        flex-shrink: 0;
-        padding-inline: 0.65rem !important;
+        padding-inline: 0.6rem !important;
     }
 
     .user-badge span {
@@ -242,6 +304,10 @@ canvas#dinoCanvas:focus-visible {
         flex: 1;
     }
 
+    .game-panel .d-flex.gap-2.flex-shrink-0 {
+        width: 100%;
+    }
+
     .game-panel .btn {
         flex: 1;
         min-width: 0;
@@ -253,7 +319,7 @@ canvas#dinoCanvas:focus-visible {
     }
 
     canvas#dinoCanvas {
-        min-height: 108px;
+        min-height: 112px;
         object-fit: cover;
     }
 }

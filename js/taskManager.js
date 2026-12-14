@@ -135,17 +135,17 @@ class TaskManager {
                         <span class="badge ${estadoBadgeClase} small">${estadoTexto}</span>
                         ${isOverdue ? '<span class="badge bg-danger text-white small">Vencida</span>' : ""}
                     </div>
-                    <p class="small text-white-50 mb-2">${escapeHtml(description)}</p>
+                    <p class="small mb-2">${escapeHtml(description)}</p>
                     <div class="d-flex flex-wrap gap-2">
                         <span class="badge bg-dark border text-warning small"><i class="bi bi-calendar3 me-1"></i>${escapeHtml(dueDate)}</span>
                         <span class="badge bg-secondary small">${escapeHtml(priority)}</span>
                     </div>
                 </div>
                 <div class="d-flex gap-1 flex-shrink-0">
-                    <button class="done-button btn ${isDone ? "btn-success" : "btn-outline-success"} btn-sm" type="button" title="Marcar / desmarcar completada">
+                    <button class="done-button btn ${isDone ? "btn-success" : "btn-outline-success"} btn-sm" type="button" aria-label="Marcar o desmarcar misión como completada" title="Marcar / desmarcar completada">
                         <i class="bi bi-check-lg"></i>
                     </button>
-                    <button class="delete-button btn btn-outline-danger btn-sm" type="button" title="Eliminar misión">
+                    <button class="delete-button btn btn-outline-danger btn-sm" type="button" aria-label="Eliminar misión" title="Eliminar misión">
                         <i class="bi bi-trash"></i>
                     </button>
                 </div>
@@ -201,7 +201,14 @@ class TaskManager {
         }
 
         if (tareasFiltradas.length === 0) {
-            html = `<li class="text-center text-white-50 py-4 small">No hay misiones registradas en esta vista. ¡Empieza a crear una aventura!</li>`;
+            const mostrarReset = filtro !== "todas" || termino.length > 0;
+            html = `
+                <li class="text-center text-white-50 py-4 px-3 small rounded-3 border border-secondary border-opacity-25 bg-dark bg-opacity-50">
+                    <i class="bi bi-inbox fs-4 d-block mb-2 text-warning"></i>
+                    <div class="mb-2">No hay misiones registradas en esta vista. ¡Empieza a crear una aventura!</div>
+                    ${mostrarReset ? '<button type="button" id="btn-limpiar-filtros" class="btn btn-outline-warning btn-sm mt-1"><i class="bi bi-arrow-counterclockwise me-1"></i>Ver todas las misiones</button>' : ""}
+                </li>
+            `;
         }
 
         listaTareas.innerHTML = html;

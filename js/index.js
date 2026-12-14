@@ -15,9 +15,22 @@ const mensajeValidacion = document.querySelector("#mensaje-validacion");
 const buscador = document.querySelector("#buscador");
 const filtrosContainer = document.querySelector("#filtros-misiones");
 const menuLinks = document.querySelectorAll(".nav-link[data-menu-item]");
+const toastElemento = document.querySelector("#toast-notificacion");
+const toastMensaje = document.querySelector("#toast-mensaje");
 
 let filtroActual = "todas";
 let menuActual = "inicio";
+
+function mostrarToast(texto, tipo = "warning") {
+    if (!toastElemento || !toastMensaje || typeof bootstrap === "undefined") return;
+
+    toastElemento.classList.remove("border-warning", "border-success", "border-danger");
+    toastElemento.classList.add(`border-${tipo}`);
+    toastMensaje.textContent = texto;
+
+    const instanciaToast = bootstrap.Toast.getOrCreateInstance(toastElemento, { delay: 2800 });
+    instanciaToast.show();
+}
 
 function actualizarVista(filtro, menuItem) {
     filtroActual = filtro || "todas";
@@ -68,7 +81,7 @@ function establecerCargandoCreacion(cargando) {
     btnCrearMision.disabled = cargando;
     btnCrearMision.innerHTML = cargando
         ? '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Guardando...'
-        : '<i class="bi bi-plus-square me-1"></i> Craft Misión';
+        : '<i class="bi bi-plus-circle me-1"></i> Craft Misión';
 }
 
 async function agregarTarea(event) {
@@ -104,8 +117,10 @@ async function agregarTarea(event) {
         if (inputEstado) {
             inputEstado.value = "PORHACER";
         }
+        mostrarToast("Misión creada y guardada en el servidor.", "success");
     } catch (error) {
         mostrarErrorValidacion("No se pudo guardar la misión en el servidor. Intenta de nuevo en unos segundos.");
+        mostrarToast("Error al conectar con el servidor.", "danger");
         console.error(error);
     } finally {
         establecerCargandoCreacion(false);
@@ -118,6 +133,15 @@ if (formTarea) {
 
 if (listaTareas) {
     listaTareas.addEventListener("click", async (event) => {
+        const botonReset = event.target.closest("#btn-limpiar-filtros");
+        if (botonReset) {
+            if (buscador) {
+                buscador.value = "";
+            }
+            actualizarVista("todas", "misiones");
+            return;
+        }
+
         const botonCompletar = event.target.closest(".done-button");
         const botonEliminar = event.target.closest(".delete-button");
 
@@ -128,10 +152,17 @@ if (listaTareas) {
             const taskId = Number(parentTask.dataset.taskId);
             botonCompletar.disabled = true;
             try {
-                await taskManager.toggleTaskStatus(taskId);
+                const actualizada = await taskManager.toggleTaskStatus(taskId);
                 taskManager.render(filtroActual, buscador ? buscador.value : "");
+                if (actualizada) {
+                    const mensaje = actualizada.status === "DONE"
+                        ? "¡Misión marcada como completada!"
+                        : "Misión devuelta a pendiente.";
+                    mostrarToast(mensaje, "success");
+                }
             } catch (error) {
                 mostrarErrorValidacion("No se pudo actualizar el estado de la misión.");
+                mostrarToast("Error al actualizar la misión.", "danger");
                 console.error(error);
             } finally {
                 botonCompletar.disabled = false;
@@ -148,8 +179,10 @@ if (listaTareas) {
             try {
                 await taskManager.deleteTask(taskId);
                 taskManager.render(filtroActual, buscador ? buscador.value : "");
+                mostrarToast("Misión eliminada correctamente.", "warning");
             } catch (error) {
                 mostrarErrorValidacion("No se pudo eliminar la misión.");
+                mostrarToast("Error al eliminar la misión.", "danger");
                 console.error(error);
             } finally {
                 botonEliminar.disabled = false;
@@ -196,8 +229,9 @@ const btnPlayDino = document.querySelector("#btn-play-dino");
 const btnReiniciar = document.querySelector("#btn-reiniciar-dino");
 
 const suelo = 205;
-let dino = { x: 75, y: suelo - 50, ancho: 50, alto: 50, vy: 0, saltando: false };
-let cactus = { x: canvas ? canvas.width : 900, y: suelo - 48, ancho: 30, alto: 48 };
+const CACTUS_INICIAL_X = 760;
+let dino = { x: 95, y: suelo - 50, ancho: 50, alto: 50, vy: 0, saltando: false };
+let cactus = { x: CACTUS_INICIAL_X, y: suelo - 48, ancho: 30, alto: 48 };
 let gravedad = 0.72;
 let velocidadCactus = 7;
 let puntaje = 0;
@@ -280,12 +314,12 @@ function dibujarPantallaEspera() {
     dibujarDino();
     dibujarCactus();
 
-    ctx.fillStyle = "rgba(8, 12, 10, 0.45)";
+    ctx.fillStyle = "rgba(8, 12, 10, 0.42)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffcc00";
     ctx.font = "bold 36px VT323, monospace";
-    ctx.fillText("PULSA (JUGAR) PARA COMENZAR", canvas.width / 2, 120);
+    ctx.fillText("PULSA (JUGAR) PARA COMENZAR", canvas.width / 2, 118);
 }
 
 function actualizarJuego(timestamp) {
@@ -328,8 +362,8 @@ function actualizarJuego(timestamp) {
         ctx.font = "bold 42px VT323, monospace";
         ctx.fillText("¡FIN DE LA PARTIDA!", canvas.width / 2, 115);
         ctx.fillStyle = "#ffffff";
-        ctx.font = "24px Poppins, sans-serif";
-        ctx.fillText("PULSA (JUGAR) PARA REINICIAR", canvas.width / 2, 155);
+        ctx.font = "22px Poppins, sans-serif";
+        ctx.fillText("PULSA (JUGAR) PARA VOLVER A INTENTARLO", canvas.width / 2, 155);
         return;
     }
 
@@ -359,7 +393,7 @@ function iniciarJuego() {
         dino.y = suelo - dino.alto;
         dino.vy = 0;
         dino.saltando = false;
-        cactus.x = canvas.width;
+        cactus.x = CACTUS_INICIAL_X;
         puntaje = 0;
         velocidadCactus = 7;
         pasos = 0;
@@ -386,7 +420,7 @@ function reiniciarJuego() {
     dino.y = suelo - dino.alto;
     dino.vy = 0;
     dino.saltando = false;
-    cactus.x = canvas.width;
+    cactus.x = CACTUS_INICIAL_X;
     puntaje = 0;
     velocidadCactus = 7;
     pasos = 0;
