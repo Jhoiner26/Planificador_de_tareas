@@ -38,7 +38,6 @@
     </nav>
 
     <main id="inicio" class="container-fluid py-4 px-4">
-        <!-- Contenedor principal con diseño de tarjetas flotantes -->
         <div class="row g-4">
 
             <!-- Columna 1: Menú Lateral -->
@@ -46,10 +45,26 @@
                 <div class="card-glass p-3 mb-4">
                     <p class="mc-font text-uppercase text-warning mb-3 fs-4 tracking-wider">Menú Principal</p>
                     <ul class="nav flex-column gap-2">
-                        <li class="nav-item"><a href="#inicio" data-menu-item="inicio" data-filtro="todas" class="nav-link active rounded-3"><i class="bi bi-compass me-2"></i> Inicio</a></li>
-                        <li class="nav-item"><a href="#misiones" data-menu-item="hoy" data-filtro="hoy" class="nav-link rounded-3"><i class="bi bi-sun me-2"></i> Hoy</a></li>
-                        <li class="nav-item"><a href="#misiones" data-menu-item="misiones" data-filtro="todas" class="nav-link rounded-3"><i class="bi bi-journal-check me-2"></i> Misiones</a></li>
-                        <li class="nav-item"><a href="#misiones" data-menu-item="completadas" data-filtro="completadas" class="nav-link rounded-3"><i class="bi bi-trophy me-2"></i> Completadas</a></li>
+                        <li class="nav-item">
+                            <a href="#inicio" data-menu-item="inicio" data-filtro="todas" class="nav-link active rounded-3">
+                                <i class="bi bi-compass me-2"></i> Inicio
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#misiones" data-menu-item="hoy" data-filtro="hoy" class="nav-link rounded-3">
+                                <i class="bi bi-sun me-2"></i> Hoy
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#misiones" data-menu-item="misiones" data-filtro="todas" class="nav-link rounded-3">
+                                <i class="bi bi-journal-check me-2"></i> Misiones
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#misiones" data-menu-item="completadas" data-filtro="completadas" class="nav-link rounded-3">
+                                <i class="bi bi-trophy me-2"></i> Completadas
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </div>
@@ -59,7 +74,7 @@
                 <div id="misiones" class="card-glass p-4">
                     <h3 class="mc-font fs-2 text-warning mb-3">Nueva Misión</h3>
 
-                    <!-- Alerta de validación (oculta al inicio) -->
+                    <!-- Alerta de validación / estado -->
                     <div id="alerta-validacion" class="alert alert-danger d-none py-2 px-3 small mb-3" role="alert">
                         <i class="bi bi-exclamation-triangle-fill me-1"></i>
                         <span id="mensaje-validacion">Completa el título y la descripción de la misión.</span>
@@ -76,12 +91,12 @@
                             <textarea id="input-descripcion" class="form-control mc-input" rows="3" placeholder="Detalles de la aventura..." required></textarea>
                         </div>
 
-                        <div class="row mb-3">
-                            <div class="col-md-4">
+                        <div class="row g-2 mb-3">
+                            <div class="col-sm-4">
                                 <label for="input-fecha" class="form-label small fw-semibold text-white">Fecha</label>
                                 <input type="date" id="input-fecha" class="form-control mc-input" required>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-sm-4">
                                 <label for="input-prioridad" class="form-label small fw-semibold text-white">Prioridad</label>
                                 <select id="input-prioridad" class="form-select mc-input">
                                     <option value="Baja">Madera (Baja)</option>
@@ -89,16 +104,16 @@
                                     <option value="Alta">Diamante (Alta)</option>
                                 </select>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-sm-4">
                                 <label for="input-estado" class="form-label small fw-semibold text-white">Estado</label>
                                 <select id="input-estado" class="form-select mc-input" required>
-                                    <option value="" selected disabled>Selecciona estado</option>
-                                    <option value="PORHACER">Pendiente</option>
+                                    <option value="PORHACER" selected>Pendiente</option>
+                                    <option value="DONE">Completada</option>
                                 </select>
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-mc w-100 fw-bold py-2">
+                        <button type="submit" id="btn-crear-mision" class="btn btn-mc w-100 fw-bold py-2">
                             <i class="bi bi-plus-square me-1"></i> Craft Misión
                         </button>
                     </form>
@@ -123,7 +138,7 @@
                     </div>
 
                     <!-- Contenedor de lista -->
-                    <ul id="lista-tareas" class="list-unstyled d-flex flex-column gap-3">
+                    <ul id="lista-tareas" class="list-unstyled d-flex flex-column gap-3 mb-0">
                         <!-- Carga dinámica con JS -->
                     </ul>
                 </div>
@@ -155,8 +170,8 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/taskManager.js?v=overdue-filter-1"></script>
-    <script src="js/index.js?v=overdue-filter-1"></script>
+    <script src="js/taskManager.js?v=polish-1"></script>
+    <script src="js/index.js?v=polish-1"></script>
 </body>
 
 </html>

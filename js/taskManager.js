@@ -22,6 +22,10 @@ class TaskManager {
         this.currentId = currentId;
     }
 
+    save() {
+        // Mantenido por compatibilidad: la persistencia ya se realiza por operación REST (POST / PUT / DELETE)
+    }
+
     async load() {
         try {
             const response = await fetch(API_URL);

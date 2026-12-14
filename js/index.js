@@ -8,6 +8,7 @@ const inputDescripcion = document.querySelector("#input-descripcion");
 const inputFecha = document.querySelector("#input-fecha");
 const inputPrioridad = document.querySelector("#input-prioridad");
 const inputEstado = document.querySelector("#input-estado");
+const btnCrearMision = document.querySelector("#btn-crear-mision");
 const listaTareas = document.querySelector("#lista-tareas");
 const alertaValidacion = document.querySelector("#alerta-validacion");
 const mensajeValidacion = document.querySelector("#mensaje-validacion");
@@ -19,12 +20,12 @@ let filtroActual = "todas";
 let menuActual = "inicio";
 
 function actualizarVista(filtro, menuItem) {
-    filtroActual = filtro;
-    menuActual = menuItem;
+    filtroActual = filtro || "todas";
+    menuActual = menuItem || "misiones";
 
     if (filtrosContainer) {
         filtrosContainer.querySelectorAll("button[data-filtro]").forEach((boton) => {
-            boton.classList.toggle("active", boton.dataset.filtro === filtro);
+            boton.classList.toggle("active", boton.dataset.filtro === filtroActual);
         });
     }
 
@@ -62,6 +63,14 @@ function validFormFieldInput(data) {
     return { valido: true, mensaje: "" };
 }
 
+function establecerCargandoCreacion(cargando) {
+    if (!btnCrearMision) return;
+    btnCrearMision.disabled = cargando;
+    btnCrearMision.innerHTML = cargando
+        ? '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Guardando...'
+        : '<i class="bi bi-plus-square me-1"></i> Craft Misión';
+}
+
 async function agregarTarea(event) {
     event.preventDefault();
 
@@ -80,6 +89,7 @@ async function agregarTarea(event) {
     }
 
     ocultarErrorValidacion();
+    establecerCargandoCreacion(true);
 
     try {
         await taskManager.addTask(
@@ -91,9 +101,14 @@ async function agregarTarea(event) {
         );
         taskManager.render(filtroActual, buscador ? buscador.value : "");
         formTarea.reset();
+        if (inputEstado) {
+            inputEstado.value = "PORHACER";
+        }
     } catch (error) {
-        mostrarErrorValidacion("No se pudo guardar la misión en el servidor. Verifica que Spring Boot esté activo.");
+        mostrarErrorValidacion("No se pudo guardar la misión en el servidor. Intenta de nuevo en unos segundos.");
         console.error(error);
+    } finally {
+        establecerCargandoCreacion(false);
     }
 }
 
@@ -111,12 +126,15 @@ if (listaTareas) {
             if (!parentTask) return;
 
             const taskId = Number(parentTask.dataset.taskId);
+            botonCompletar.disabled = true;
             try {
                 await taskManager.toggleTaskStatus(taskId);
                 taskManager.render(filtroActual, buscador ? buscador.value : "");
             } catch (error) {
                 mostrarErrorValidacion("No se pudo actualizar el estado de la misión.");
                 console.error(error);
+            } finally {
+                botonCompletar.disabled = false;
             }
             return;
         }
@@ -126,12 +144,15 @@ if (listaTareas) {
             if (!parentTask) return;
 
             const taskId = Number(parentTask.dataset.taskId);
+            botonEliminar.disabled = true;
             try {
                 await taskManager.deleteTask(taskId);
                 taskManager.render(filtroActual, buscador ? buscador.value : "");
             } catch (error) {
                 mostrarErrorValidacion("No se pudo eliminar la misión.");
                 console.error(error);
+            } finally {
+                botonEliminar.disabled = false;
             }
         }
     });

@@ -11,10 +11,14 @@
     --mc-verde: #5c8e32;
     --mc-verde-oscuro: #3b5f1f;
     --mc-dorado: #ffcc00;
+    --mc-panel: rgba(20, 22, 26, 0.88);
+    --mc-borde: rgba(255, 255, 255, 0.14);
 }
 
 body {
-    background: url('imagenes/Minecraft-final.jpg') no-repeat center center fixed;
+    background:
+        linear-gradient(180deg, rgba(10, 14, 18, 0.45) 0%, rgba(10, 14, 18, 0.65) 100%),
+        url('imagenes/Minecraft-final.jpg') no-repeat center center fixed;
     background-size: cover;
     font-family: 'Poppins', sans-serif;
     color: #ffffff;
@@ -23,23 +27,23 @@ body {
 
 /* Navbar con efecto vidrio oscuro elegante */
 .navbar {
-    background: rgba(18, 18, 18, 0.85) !important;
+    background: rgba(16, 18, 22, 0.9) !important;
     backdrop-filter: blur(10px);
     border-bottom: 3px solid var(--mc-verde);
 }
 
 .user-badge {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 /* Tarjetas con estilo Glassmorphism y bordes definidos */
 .card-glass {
-    background: rgba(28, 28, 32, 0.82);
+    background: var(--mc-panel);
     backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid var(--mc-borde);
     border-radius: 12px;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
 .game-panel {
@@ -49,16 +53,16 @@ body {
 
 /* Inputs oscuros modernos */
 .mc-input {
-    background: rgba(15, 15, 18, 0.9) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    background: rgba(12, 14, 17, 0.92) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
     color: #fff !important;
     border-radius: 8px;
-    padding: 0.6rem 1rem;
+    padding: 0.55rem 0.85rem;
 }
 
 .mc-input:focus {
     border-color: var(--mc-dorado) !important;
-    box-shadow: 0 0 10px rgba(255, 204, 0, 0.3);
+    box-shadow: 0 0 0 0.2rem rgba(255, 204, 0, 0.2);
 }
 
 /* Botones principales estilo juego */
@@ -69,29 +73,34 @@ body {
     border-radius: 8px;
     text-transform: uppercase;
     font-weight: 600;
-    box-shadow: 0 4px 10px rgba(92, 142, 50, 0.4);
-    transition: all 0.2s ease;
+    box-shadow: 0 4px 10px rgba(92, 142, 50, 0.35);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
 }
 
-.btn-mc:hover {
+.btn-mc:hover:not(:disabled) {
     background: linear-gradient(180deg, #6db73d, var(--mc-verde));
     color: #fff;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 15px rgba(92, 142, 50, 0.6);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(92, 142, 50, 0.5);
+}
+
+.btn-mc:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
 }
 
 /* Menú lateral con transiciones suaves */
 .nav-link {
-    color: #d1d1d1;
+    color: #d5d7dc;
     font-weight: 500;
-    transition: all 0.2s ease;
+    transition: background-color 0.18s ease, color 0.18s ease, padding-left 0.18s ease;
 }
 
 .nav-link:hover,
 .nav-link.active {
     background: rgba(255, 204, 0, 0.15);
     color: var(--mc-dorado);
-    padding-left: 1.2rem;
+    padding-left: 1.15rem;
 }
 
 /* Filtros del libro de misiones */
@@ -104,17 +113,17 @@ body {
 
 /* Tarjeta individual de tarea mejorada */
 .tarea-card {
-    background: rgba(20, 20, 24, 0.92);
+    background: rgba(18, 20, 24, 0.94);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-left: 5px solid var(--mc-verde);
-    padding: 1.1rem 1.2rem;
+    padding: 1rem 1.15rem;
     border-radius: 10px;
-    transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.18s ease, border-color 0.18s ease;
 }
 
 .tarea-card:hover {
     transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 255, 255, 0.28);
 }
 
 .tarea-card.prioridad-alta {
@@ -127,7 +136,7 @@ body {
 
 .tarea-card.tarea-completada {
     border-left-color: #2ecc71;
-    background: rgba(22, 36, 28, 0.9);
+    background: rgba(20, 34, 26, 0.92);
 }
 
 .titulo-completado {
